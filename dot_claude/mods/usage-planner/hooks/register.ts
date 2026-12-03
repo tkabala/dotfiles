@@ -1,10 +1,12 @@
 import type { Register, SessionRateLimit } from 'claude-code'
 
-// Warn the agent (and toast the person) when a window first crosses each level.
+// Tell the agent (and toast the person) when a window first crosses each level.
+// Below ADVICE_LEVEL a note is information only: it must not make the agent trim its plan.
 const THRESHOLDS: Record<string, number[]> = {
   five_hour: [60, 80, 90],
-  seven_day: [50, 75, 90],
+  seven_day: [75, 90],
 }
+const ADVICE_LEVEL = 90
 
 // Per-kind running average of how many percentage points one main-loop turn uses.
 type Burn = Record<string, { avg: number; n: number }>
@@ -49,8 +51,8 @@ export function turnEstimate(left: number, burn: { avg: number; n: number } | un
   return `about ${rate}% per turn, so roughly ${Math.floor(left / rate)} turns left`
 }
 
-/** The pace since the window was first seen, and whether it lasts until the reset. */
-export function paceEstimate(limit: SessionRateLimit, first: Pace[string] | undefined, now: number): string | null {
+/** The pace since the window was first seen; null until there is enough to tell. */
+export function paceOf(limit: SessionRateLimit, first: Pace[string] | undefined, now: number) {
   if (!first || !limit.resetsAt || first.resetsAt !== limit.resetsAt) return null
   const span = now - first.at
   const used = limit.percentUsed - first.percent
@@ -58,10 +60,16 @@ export function paceEstimate(limit: SessionRateLimit, first: Pace[string] | unde
   const perHour = used / (span / 3_600_000)
   const left = Math.max(0, 100 - limit.percentUsed)
   const lasts = (left / perHour) * 3_600_000
-  const reset = Date.parse(limit.resetsAt) - now
+  return { span, perHour, lasts, runsOut: lasts < Date.parse(limit.resetsAt) - now }
+}
+
+/** The pace since the window was first seen, and whether it lasts until the reset. */
+export function paceEstimate(limit: SessionRateLimit, first: Pace[string] | undefined, now: number): string | null {
+  const p = paceOf(limit, first, now)
+  if (!p) return null
   return (
-    `at the pace since ${duration(span)} ago (${points(perHour)}%/h) it ` +
-    (lasts >= reset ? `lasts past the reset` : `runs out in about ${duration(lasts)}, before the reset`)
+    `at the pace since ${duration(p.span)} ago (${points(p.perHour)}%/h) it ` +
+    (p.runsOut ? `runs out in about ${duration(p.lasts)}, before the reset` : `lasts past the reset`)
   )
 }
 
@@ -94,9 +102,10 @@ export const register: Register = on => {
         "Reports the Claude subscription's usage-limit windows: the 5-hour window and the weekly (7-day) window, " +
         'each with percent used, time until it resets, the pace per hour across all sessions with whether it ' +
         'lasts until the reset, and the average percent one turn uses with an estimate of turns left. A turn is ' +
-        'one user prompt and the whole response to it, all its tool calls included, not one tool call. Call it ' +
-        'before planning multi-step work, starting a long task, or spawning subagents, and size the plan in ' +
-        'turns: finish or checkpoint work before a window runs out, and put the most important steps first. ' +
+        'one user prompt and the whole response to it, all its tool calls included, not one tool call. It is ' +
+        'not a routine step before planning: call it only when a task looks big enough that it might not fit ' +
+        'what is left (a run of many turns, or many subagents), or after a usage note. Plan the work the task ' +
+        'needs; change the plan only when the figures show it will not fit before the reset. ' +
         'Figures come from the last API response, so they lag by one request.',
       inputSchema: { type: 'object', properties: {} },
     })
@@ -178,18 +187,21 @@ export const register: Register = on => {
       const prevLevel = prev && prev.resetsAt === resetsAt ? prev.level : 0
       const crossed = levels.filter(t => l.percentUsed >= t && t > prevLevel).pop()
       if (crossed === undefined) continue
+      // A weekly window on course to last until its reset is not worth a note below the advice level.
+      if (l.kind === 'seven_day' && crossed < ADVICE_LEVEL && paceOf(l, pace[l.kind], now)?.runsOut === false) continue
       warned[l.kind] = { resetsAt, level: crossed }
       const name = l.kind === 'five_hour' ? '5-hour' : 'weekly'
       const left = Math.max(0, 100 - l.percentUsed)
       const estimate = turnEstimate(left, burn[l.kind])
+      const paceText = paceEstimate(l, pace[l.kind], now)
       const advice =
-        crossed >= 90
+        crossed >= ADVICE_LEVEL
           ? 'Put the most important remaining steps first and checkpoint as you go; size new work by the turns left.'
-          : crossed >= 75
-            ? 'Prefer finishing the current task over starting new ones; avoid subagents unless needed.'
-            : 'Keep plans lean and put the most important steps first.'
+          : 'This is information, not an instruction: keep the current plan, subagents included, unless it ' +
+            'clearly will not fit what is left.'
       notes.push(
         `${name} usage window is at ${l.percentUsed}%, resets in ${untilReset(l.resetsAt, now)}; ` +
+          (paceText ? `${paceText}; ` : '') +
           `${estimate} (a turn is one user prompt with all its tool calls). ${advice}`,
       )
       $.ui.toast(`${name} usage at ${l.percentUsed}% (resets in ${untilReset(l.resetsAt, now)})`)

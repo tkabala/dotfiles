@@ -32,10 +32,32 @@ test('warns once per threshold, highest crossed only', async ($, on) => {
   await $.session.measure(at(85, 30) as never)
   expect(session.appended().length).toBe(1)
 
+  expect(text.includes('information, not an instruction')).toBe(true)
+
   await $.session.measure(at(91, 52) as never)
   expect(session.appended().length).toBe(2)
-  const both = JSON.stringify(session.appended()[1]?.message.content)
-  expect(both.includes('91%') && both.includes('weekly usage window is at 52%')).toBe(true)
+  const second = JSON.stringify(session.appended()[1]?.message.content)
+  expect(second.includes('91%') && second.includes('most important remaining steps first')).toBe(true)
+  expect(second.includes('weekly')).toBe(false) // 50% weekly is no longer a level
+
+  await $.session.measure(at(91, 76) as never) // no pace yet: noted
+  expect(JSON.stringify(session.appended()[2]?.message.content).includes('weekly usage window is at 76%')).toBe(true)
+})
+
+test('a weekly window on course to last past its reset gets no note below 90%', async ($, on) => {
+  mock.store(on)
+  const clock = mock.clock(on, { now: NOW })
+  const session = mock.session(on)
+  on('session.measure', (_, e) => ({ changed: e.changed }))
+
+  await $.session.measure(at(10, 74) as never) // first reading of the window
+  await clock.advance(24 * 3_600_000)
+  await $.session.measure(at(10, 76) as never) // 2 points a day, 24 left: 12 days; the reset is in 3
+  expect(session.appended().length).toBe(0)
+
+  await clock.advance(3_600_000)
+  await $.session.measure(at(10, 89) as never) // 15 points in 25 hours, 11 left: runs out before the reset
+  expect(JSON.stringify(session.appended()[0]?.message.content).includes('runs out in about')).toBe(true)
 })
 
 test('the tool reports windows, the per-turn cost and the turn unit', async ($, on) => {
