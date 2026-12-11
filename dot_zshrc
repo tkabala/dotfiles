@@ -9,7 +9,7 @@ for brew in /opt/homebrew/bin/brew /usr/local/bin/brew; do
 done
 unset brew
 
-# Keep each directory only once: nested shells (every herdr pane) would add these again.
+# Keep each directory only once: nested shells (every hc terminal) would add these again.
 typeset -U path PATH
 export PATH=$HOME/bin:$HOME/.local/bin:/usr/local/bin:$PATH
 
@@ -53,12 +53,14 @@ source $ZSH/oh-my-zsh.sh
 for zsh_conf in ~/.config/zsh/*.zsh(N); do source "$zsh_conf"; done
 unset zsh_conf
 
-# herdr: update (at most daily), then autostart. Updating has to happen here,
-# before launch, because herdr can't self-update from inside a session.
-# Skipped inside herdr, in IDE terminals, and with HERDR_NO_AUTOSTART=1.
-if [[ -o interactive && -z "$HERDR_ENV" && -z "$HERDR_NO_AUTOSTART" \
+# hc (herdr-core): over SSH, update it (at most daily) and open its terminal
+# picker, so a login lands in the same terminals as the Herdr app. Local shells
+# stay plain: the Herdr app is the interface there. Skipped inside an hc
+# terminal, in IDE terminals, and with HC_NO_AUTOSTART=1.
+if [[ -o interactive && -n "$SSH_CONNECTION" && -z "$HC_TERMINAL_ID" \
+      && -z "$HC_NO_AUTOSTART" \
       && "$TERM_PROGRAM" != vscode && "$TERMINAL_EMULATOR" != JetBrains-JediTerm ]] \
-    && (( $+commands[herdr] )); then
-  herdr-update-check
-  herdr
+    && (( $+commands[hc] )); then
+  hc-update-check
+  hc
 fi

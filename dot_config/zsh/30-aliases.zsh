@@ -29,12 +29,6 @@ if (( $+commands[nvim] )); then
   n() { if (( $# )); then nvim "$@"; else nvim .; fi; }
 fi
 (( $+commands[claude] )) && alias c=claude
-# Shift+Enter in herdr: Hermes only asks for the kitty keyboard protocol when it
-# recognises the terminal by TERM/TERM_PROGRAM, and it doesn't know herdr.
-# An alias, not an export: a global KITTY_WINDOW_ID would make other tools
-# think they're in real kitty.
-[[ $TERM_PROGRAM == herdr ]] && (( $+commands[hermes] )) \
-  && alias hermes='KITTY_WINDOW_ID=1 hermes'
 (( $+commands[lazygit] )) && alias lg=lazygit
 # ld is also the name of the linker; this alias only affects what you type,
 # builds still call the real ld

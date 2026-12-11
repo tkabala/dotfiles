@@ -91,7 +91,7 @@ tools="git nvim fzf zoxide rg bat eza delta starship mise gh uv"
 # zsh -i without a terminal warns that it can't enable zle; anything else on stderr fails.
 stderr=$(mktemp)
 status=0
-HERDR_NO_AUTOSTART=1 zsh -i -c "
+HC_NO_AUTOSTART=1 zsh -i -c "
   for t in $tools; do
     [[ \$t == bat ]] && (( ! \$+commands[bat] )) && t=batcat
     whence -p \$t >/dev/null || { echo \"missing: \$t\" >&2; exit 1; }

@@ -26,11 +26,11 @@ On first apply it also:
 - clones [oh-my-zsh](https://ohmyz.sh/) into `~/.oh-my-zsh` — `.chezmoiexternal.toml`
   (don't run the oh-my-zsh installer; it would overwrite `~/.zshrc`), plus the
   `zsh-autosuggestions` and `zsh-syntax-highlighting` plugins into its `custom/plugins`
-- installs [herdr](https://herdr.dev) into `~/.local/bin` if missing — a chezmoi
-  external in `.chezmoiexternal.toml.tmpl`, ignored via `.chezmoiignore` once the
-  binary exists so herdr's own updater owns it from then on
+- installs [herdr-core](https://herdr.dev/core) (`hc`) into `~/.local/bin` if missing,
+  with its official installer — `run_onchange_before_15-install-herdr-core.sh.tmpl`
+  (its release URLs carry the version, so a chezmoi external can't track the latest)
 - installs [mise](https://mise.jdx.dev) into `~/.local/bin` if no `mise` is installed
-  yet (Debian/Ubuntu don't package it) — same external pattern as herdr; `mise
+  yet (Debian/Ubuntu don't package it) — a chezmoi external, ignored once a mise exists; `mise
   self-update` keeps it current. A distro-packaged mise (Arch) is left alone.
   The global tool list, `~/.config/mise/config.toml`, is tracked too (as
   `dot_config/mise/config.toml.tmpl`), and `run_onchange_after_20-mise-install.sh.tmpl`
@@ -59,7 +59,7 @@ The first prompt, "Minimal install", is for servers and containers: see below.
 ### Servers and containers (minimal install)
 
 A minimal install manages only `~/.ssh/authorized_keys` (GitHub keys plus
-`authorized_keys.local`): no packages, no shell change, no oh-my-zsh/mise/herdr, no
+`authorized_keys.local`): no packages, no shell change, no oh-my-zsh/mise/hc, no
 other dotfiles (`.chezmoiignore` ignores everything else, scripts included). As root:
 
 ```sh
@@ -130,25 +130,23 @@ When applying to an existing machine for the first time, back up the dotfiles it
 already has (including `~/.ssh/authorized_keys`) and run `chezmoi diff` before
 `chezmoi apply`.
 
-## herdr
+## herdr-core (hc)
 
-New interactive zsh shells start herdr (not inside herdr itself, VS Code or
-JetBrains terminals). Before launching, `~/.local/bin/herdr-update-check` checks
-herdr's update channel at most once a day and runs `herdr update --handoff` if a
-newer release is out — herdr can't update itself from inside a session.
+[herdr-core](https://herdr.dev/core) (`hc`) keeps terminals and agents running,
+and the [Herdr](https://herdr.dev) desktop and phone apps attach to them (the
+phone over SSH). It replaced the herdr TUI here.
 
-- `HERDR_NO_AUTOSTART=1 zsh` — a shell without herdr
-- `HERDR_UPDATE_INTERVAL=<seconds>` — change how often to check (default 86400)
-- `herdr-update-check --force` — check now, from a shell outside herdr
+- Over SSH, new interactive zsh shells open the `hc` terminal picker (not inside an
+  hc terminal, VS Code or JetBrains terminals); `ctrl+\` detaches back to the shell.
+  Local shells stay plain: use the Herdr app there (`curl -fsSL
+  https://releases.herdr.dev/app/install.sh | sh`, a desktop session only).
+- Before that, `~/.local/bin/hc-update-check` checks for a new release at most once a
+  day and runs `hc update`, which keeps running terminals alive.
+- `HC_NO_AUTOSTART=1` — an SSH login without hc
+- `HC_UPDATE_INTERVAL=<seconds>` — change how often to check (default 86400)
+- `hc-update-check --force` — check now
 
-The config, `~/.config/herdr/config.toml`, is tracked as `dot_config/herdr/config.toml.tmpl`:
-no first-run onboarding, new panes and tabs in the current directory, no close
-confirmation, and the mobile layout below 100 columns. herdr's logs, sockets
-and session files next to it aren't tracked.
-
-Put machine-specific herdr settings (e.g. extra `[[keys.command]]` bindings) in
-`~/.config/herdr/config.local.toml`, which isn't tracked. It's appended to the config at
-`chezmoi apply`, so re-run apply after editing it.
+hc's own settings, `~/.config/herdr-core/config.toml`, aren't tracked.
 
 ## Claude Code status line
 
