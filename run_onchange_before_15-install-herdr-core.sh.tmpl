@@ -1,0 +1,10 @@
+#!/bin/bash
+# Install herdr-core (hc) into ~/.local/bin if it's missing, with its official
+# installer: its release URLs carry the version, so a chezmoi external can't
+# follow the latest one. After that ~/.local/bin/hc-update-check keeps it current.
+# The Herdr app's installer also brings hc; either way this is then a no-op.
+set -euo pipefail
+
+[ -x "$HOME/.local/bin/herdr-core" ] && exit 0
+command -v herdr-core >/dev/null && exit 0
+curl -fsSL https://releases.herdr.dev/core/install.sh | sh

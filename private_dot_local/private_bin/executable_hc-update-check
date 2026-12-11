@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Update herdr-core (hc) if a newer release is out. `hc update` keeps running
+# terminals alive, so this is safe from inside hc too.
+# Checks at most once per HC_UPDATE_INTERVAL seconds (default: 1 day);
+# pass --force to skip the throttle.
+set -u
+
+command -v hc >/dev/null || exit 0
+
+interval=${HC_UPDATE_INTERVAL:-86400}
+stamp="${XDG_CACHE_HOME:-$HOME/.cache}/hc-update-check"
+now=$(date +%s)
+
+if [[ "${1:-}" != --force && -f "$stamp" ]]; then
+  last=$(<"$stamp")
+  [[ "$last" =~ ^[0-9]+$ ]] && (( now - last < interval )) && exit 0
+fi
+# Record the attempt even if the check fails, so being offline doesn't slow
+# down every new shell.
+mkdir -p "${stamp%/*}" && echo "$now" >"$stamp"
+
+latest=$(curl -fsS --connect-timeout 2 --max-time 4 https://releases.herdr.dev/core/latest.json 2>/dev/null \
+  | awk -F'"' '/^[[:space:]]*"version"[[:space:]]*:/ { print $4; exit }')
+current=$(hc --version 2>/dev/null | awk '{ print $2 }')
+
+[[ -z "$latest" || -z "$current" || "$latest" == "$current" ]] && exit 0
+# Only move forward (e.g. don't "update" a locally built newer hc back).
+[[ "$(printf '%s\n%s\n' "$current" "$latest" | sort -V | tail -n1)" == "$current" ]] && exit 0
+
+echo "hc: updating $current -> $latest"
+hc update

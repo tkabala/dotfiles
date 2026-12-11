@@ -1,4 +1,5 @@
 README.md
+docs/
 {{- /* Minimal machines (servers, containers): ignore everything — dotfiles, externals
        and scripts — except authorized_keys. A `!` exclude wins over every ignore. */}}
 {{- /* Proxmox VE: authorized_keys is a symlink PVE owns; run_after_30-pve-authorized-keys
@@ -16,11 +17,8 @@ README.md
 !.ssh/authorized_keys
 {{   end -}}
 {{ end -}}
-{{- /* herdr self-updates; only let the external install it when it's missing. */}}
-{{ if stat (joinPath .chezmoi.destDir ".local/bin/herdr") -}}
-.local/bin/herdr
-{{ end -}}
-{{- /* Same for mise (mise self-update), and skip it entirely if mise is already installed elsewhere. */}}
+{{- /* mise self-updates (mise self-update): only let the external install it when it's
+       missing, and skip it entirely if mise is already installed elsewhere. */}}
 {{ if or (stat (joinPath .chezmoi.destDir ".local/bin/mise")) (lookPath "mise") -}}
 .local/bin/mise
 {{ end -}}

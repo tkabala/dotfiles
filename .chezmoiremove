@@ -1,2 +1,5 @@
 # Files chezmoi once installed and now deletes from the home directory.
 .claude/subagent-statusline.sh
+.local/bin/herdr
+.local/bin/herdr-update-check
+.config/herdr/config.toml
