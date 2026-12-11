@@ -29,6 +29,9 @@ On first apply it also:
 - installs [herdr-core](https://herdr.dev/core) (`hc`) into `~/.local/bin` if missing,
   with its official installer — `run_onchange_before_15-install-herdr-core.sh.tmpl`
   (its release URLs carry the version, so a chezmoi external can't track the latest)
+- removes the herdr TUI that hc replaced, if it's still there — `run_before_05-remove-herdr.sh`
+  uninstalls its agent integrations, stops its server and deletes its state, then
+  `.chezmoiremove` deletes the binary. Run that apply from outside herdr.
 - installs [mise](https://mise.jdx.dev) into `~/.local/bin` if no `mise` is installed
   yet (Debian/Ubuntu don't package it) — a chezmoi external, ignored once a mise exists; `mise
   self-update` keeps it current. A distro-packaged mise (Arch) is left alone.
@@ -137,11 +140,12 @@ and the [Herdr](https://herdr.dev) desktop and phone apps attach to them (the
 phone over SSH). It replaced the herdr TUI here.
 
 - Over SSH, new interactive zsh shells open the `hc` terminal picker (not inside an
-  hc terminal, VS Code or JetBrains terminals); `ctrl+\` detaches back to the shell.
+  hc terminal, VS Code or JetBrains terminals, or without a terminal); `ctrl+\` detaches back to the shell.
   Local shells stay plain: use the Herdr app there (`curl -fsSL
   https://releases.herdr.dev/app/install.sh | sh`, a desktop session only).
-- Before that, `~/.local/bin/hc-update-check` checks for a new release at most once a
-  day and runs `hc update`, which keeps running terminals alive.
+- Every interactive shell runs `~/.local/bin/hc-update-check` in the background: at most
+  once a day it checks for a new release and runs `hc update`, which keeps running
+  terminals alive.
 - `HC_NO_AUTOSTART=1` — an SSH login without hc
 - `HC_UPDATE_INTERVAL=<seconds>` — change how often to check (default 86400)
 - `hc-update-check --force` — check now

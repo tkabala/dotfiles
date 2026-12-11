@@ -53,14 +53,19 @@ source $ZSH/oh-my-zsh.sh
 for zsh_conf in ~/.config/zsh/*.zsh(N); do source "$zsh_conf"; done
 unset zsh_conf
 
-# hc (herdr-core): over SSH, update it (at most daily) and open its terminal
-# picker, so a login lands in the same terminals as the Herdr app. Local shells
-# stay plain: the Herdr app is the interface there. Skipped inside an hc
-# terminal, in IDE terminals, and with HC_NO_AUTOSTART=1.
-if [[ -o interactive && -n "$SSH_CONNECTION" && -z "$HC_TERMINAL_ID" \
-      && -z "$HC_NO_AUTOSTART" \
+# hc (herdr-core): check for an update (at most daily) in the background from
+# every interactive shell, including those inside hc terminals: a machine
+# reached only from the Herdr app still opens shells there. `hc update` keeps
+# running terminals alive.
+(( $+commands[hc-update-check] )) && { hc-update-check &>/dev/null &! }
+
+# Over SSH, open the hc terminal picker, so a login lands in the same terminals
+# as the Herdr app. Local shells stay plain: the Herdr app is the interface there.
+# Skipped without a terminal (e.g. `ssh host zsh -i`), inside an hc terminal, in
+# IDE terminals, and with HC_NO_AUTOSTART=1.
+if [[ -o interactive && -t 0 && -t 1 && -n "$SSH_CONNECTION" \
+      && -z "$HC_TERMINAL_ID" && -z "$HC_NO_AUTOSTART" \
       && "$TERM_PROGRAM" != vscode && "$TERMINAL_EMULATOR" != JetBrains-JediTerm ]] \
     && (( $+commands[hc] )); then
-  hc-update-check
   hc
 fi

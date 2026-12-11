@@ -17,7 +17,7 @@ if [[ "${1:-}" != --force && -f "$stamp" ]]; then
 fi
 # Record the attempt even if the check fails, so being offline doesn't slow
 # down every new shell.
-mkdir -p "${stamp%/*}" && echo "$now" >"$stamp"
+{ mkdir -p "${stamp%/*}" && echo "$now" >"$stamp"; } 2>/dev/null
 
 latest=$(curl -fsS --connect-timeout 2 --max-time 4 https://releases.herdr.dev/core/latest.json 2>/dev/null \
   | awk -F'"' '/^[[:space:]]*"version"[[:space:]]*:/ { print $4; exit }')
