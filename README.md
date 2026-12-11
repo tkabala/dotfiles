@@ -177,6 +177,7 @@ and leaves the rest of the file to Claude Code:
 - `idleCompaction: false`: a long conversation isn't compacted while the session sits idle
 - `env.CLAUDE_CODE_SHELL=/bin/bash`: Claude's commands run in bash, not zsh, so `~/.bashrc` sets up their shell
 - `env.DISABLE_AUTOUPDATER=1`: Claude Code comes from mise, `mise up claude` updates it
+- `env.FORCE_AUTOUPDATE_PLUGINS=1`: plugins still auto-update, which `DISABLE_AUTOUPDATER` would otherwise stop
 - `env.CLAUDE_CODE_PLUGIN_DIRS`: loads the mods in `~/.claude/mods` in every session
 - `hooks.SessionStart`: `~/.claude/hooks/mise-shims-path.sh`, added next to any other
   SessionStart hooks. Claude Code puts its launch PATH back after `~/.bashrc` runs, so
