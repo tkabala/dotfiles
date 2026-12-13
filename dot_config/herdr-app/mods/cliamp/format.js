@@ -1,0 +1,30 @@
+// What the cliamp strip shows, from cliamp's state. No imports: tested with
+// node --test (.github/tests/herdr-cliamp-format.test.mjs).
+
+const MAX = 40;
+
+/** The snapshot from `cliamp remote state` output, or null (not running, not JSON, not ok). */
+export function parseState(stdout) {
+  try {
+    const r = JSON.parse(stdout);
+    return r && r.ok && r.snapshot ? r.snapshot : null;
+  } catch {
+    return null;
+  }
+}
+
+/** { icon, text } for a playing or paused track with a title, else null. */
+export function nowPlaying(snapshot) {
+  const state = snapshot?.state;
+  if (state !== "playing" && state !== "paused") return null;
+  const title = snapshot.track?.title;
+  if (!title) return null;
+  const chars = Array.from([snapshot.track.artist, title].filter(Boolean).join(" – "));
+  const text = chars.length > MAX ? chars.slice(0, MAX - 1).join("") + "…" : chars.join("");
+  return { icon: state === "playing" ? "♪" : "⏸", text };
+}
+
+/** Whether two nowPlaying() results draw the same. */
+export function sameView(a, b) {
+  return a === b || (!!a && !!b && a.icon === b.icon && a.text === b.text);
+}

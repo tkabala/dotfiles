@@ -11,6 +11,16 @@ on:
     - cron: "0 6 * * 1"
 
 jobs:
+  # Unit tests for code in the dotfiles (.github/tests: the Herdr cliamp mod's logic)
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node --test '.github/tests/*.test.mjs'
+
   linux:
     runs-on: ubuntu-latest
     strategy:
