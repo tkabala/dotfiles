@@ -155,6 +155,25 @@ phone over SSH). It replaced the herdr TUI here.
 
 hc's own settings, `~/.config/herdr-core/config.toml`, aren't tracked.
 
+### Herdr app
+
+Of `~/.config/herdr-app`, only these are tracked; Herdr writes the rest itself (its
+shipped mods and layouts, state, the `jsconfig.json`/`*.d.ts` it puts in every mod folder):
+
+- `layouts/mine.json`: a clone of the shipped `main` layout with the music strip beside the
+  tab bar. On a new machine, switch to it once: `ctrl-shift-l`, or
+  `herdr-app do layout.switch '{"name":"mine"}'`.
+- `mods/cliamp/`: the strip shows what [cliamp](https://github.com/bjarneo/cliamp) is playing
+  (`♪`/`⏸ Artist – Title`) with ⏮ ⏯ ⏭; clicking the title opens cliamp in a floating window.
+  cliamp runs in an hc terminal named `cliamp` with Navidrome, so hiding the window keeps the
+  music going. A cliamp started by hand is reused, never doubled.
+  Keys: `ctrl-alt-m` player, `ctrl-alt-space` play/pause, `ctrl-alt-.` next, `ctrl-alt-,`
+  previous; also "Music: …" in the palette. Its logic is tested by
+  `node --test '.github/tests/*.test.mjs'`; check the mod with
+  `herdr-app check ~/.config/herdr-app/mods/cliamp`.
+- `keys.json`: Herdr stops updating a keys file you've edited, so new default shortcuts
+  from Herdr releases have to be added here by hand.
+
 ## Claude Code status line
 
 `~/.claude/statusline.sh` draws Claude Code's status line as three full-width, lualine-style

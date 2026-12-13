@@ -3,7 +3,7 @@
 // its own hc terminal, so closing the window leaves the music playing.
 import { View, div } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { checking, closeOverlay, exec, nextCommand, openOverlay, run, setShared, shared, terminals, theme, window } from "herdr";
+import { checking, closeOverlay, exec, nextCommand, openOverlay, setShared, shared, terminals, theme, window } from "herdr";
 import { nowPlaying, sameView, findCliampTerminal } from "./format.js";
 import { readState, waitForChange, control, ensureTerminal } from "./cliamp.js";
 
@@ -55,17 +55,17 @@ export default class Cliamp extends View {
       kind: "window", key: "cliamp", width: 760, height: 420,
       layout: { id: "cliamp-player", type: "block", content: { terminal } },
     });
+    // pane.focus can't reach a terminal in an overlay: a click on the window gives it the keyboard.
     setShared("cliamp.player", { id, layout: shared("layout") });
-    run("pane.focus", { terminal });
   }
 
   render(cx) {
     const t = theme();
     const v = this.view;
-    const root = h_flex().id("root").size_full().items_center().justify_end().gap(2).px(10);
+    const root = h_flex().id("root").size_full().items_center().justify_end().gap(2).px(10).pt(10); // pt: level with the tabs
     if (!v) return root;
     const button = (id, glyph, cmd) =>
-      div().id(id).flex_none().px(6).py(2).rounded(6).cursor_pointer().text_color(t.muted)
+      div().id(id).flex_none().px(6).py(2).rounded(6).cursor_pointer().text_size(15).text_color(t.muted)
         .hover((s) => s.bg(t.hover).text_color(t.foreground))
         .on_click((_e, cx) => cx.spawn(async (cx) => this.act(cmd, cx)))
         .child(glyph);
