@@ -40,7 +40,10 @@ On first apply it also:
   runs `mise install` whenever it changes. It holds `gh`, node, go, uv and the rest on every
   machine, plus neovim and [starship](https://starship.rs) on Debian/Ubuntu (too old /
   not packaged there). Work machines also get java (Corretto 21), maven, kubectl, helm, aws-cli, govc,
-  vault, `glab` and playwright-cli. `mise up` updates them. `~/.zshrc` activates
+  vault, `glab` and playwright-cli. `mise up` updates them. Among them is
+  [cliamp](https://github.com/bjarneo/cliamp), the music player: run `cliamp setup` once
+  per machine for Navidrome. Its `~/.config/cliamp/config.toml` holds the password and cliamp
+  rewrites it, so it isn't tracked. `~/.zshrc` activates
   mise before oh-my-zsh, so the `gh` and `glab` plugins set up their completions.
   `mise use -g` edits the file in your home directory, not the repo: copy the change
   into `dot_config/mise/config.toml.tmpl` so other machines get it.
