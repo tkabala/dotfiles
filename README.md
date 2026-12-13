@@ -29,7 +29,7 @@ On first apply it also:
 - installs [herdr-core](https://herdr.dev/core) (`hc`) into `~/.local/bin` if missing,
   with its official installer — `run_onchange_before_15-install-herdr-core.sh.tmpl`
   (its release URLs carry the version, so a chezmoi external can't track the latest)
-- removes the herdr TUI that hc replaced, if it's still there — `run_before_05-remove-herdr.sh`
+- removes the herdr TUI that hc replaced, if it's still there — `run_before_05-remove-herdr.sh.tmpl`
   uninstalls its agent integrations, stops its server and deletes its state, then
   `.chezmoiremove` deletes the binary. Run that apply from outside herdr.
 - installs [mise](https://mise.jdx.dev) into `~/.local/bin` if no `mise` is installed

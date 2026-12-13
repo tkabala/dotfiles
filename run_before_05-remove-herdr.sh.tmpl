@@ -1,3 +1,6 @@
+{{- /* Renders empty (so never runs, and `chezmoi verify` stays clean) unless the
+       herdr binary is still installed. */ -}}
+{{- if stat (joinPath .chezmoi.homeDir ".local/bin/herdr") -}}
 #!/bin/bash
 # herdr-core replaced the herdr TUI. While herdr is still installed, remove its
 # agent integrations (hooks in Claude, opencode, Hermes...), stop its server and
@@ -24,3 +27,4 @@ fi
 rm -rf "$HOME/.config/herdr" "${XDG_STATE_HOME:-$HOME/.local/state}/herdr" \
   "${XDG_CACHE_HOME:-$HOME/.cache}/herdr-update-check"
 echo "herdr removed (integrations, server, state); chezmoi deletes the binary next."
+{{ end -}}
