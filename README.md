@@ -172,7 +172,9 @@ shipped mods and layouts, state, the `jsconfig.json`/`*.d.ts` it puts in every m
   `node --test '.github/tests/*.test.mjs'`; check the mod with
   `herdr-app check ~/.config/herdr-app/mods/cliamp`.
 - `keys.json`: Herdr stops updating a keys file you've edited, so new default shortcuts
-  from Herdr releases have to be added here by hand.
+  from Herdr releases have to be added here by hand. Not deployed on macOS, where Herdr's
+  own Cmd-based defaults stay.
+- `settings.json`: zoom, fonts, sounds, terminal scroll speed.
 
 ## Claude Code status line
 
