@@ -26,3 +26,7 @@ docs/
 {{- /* Files the Herdr app writes into every mod folder (types for editors). */}}
 .config/herdr-app/mods/*/jsconfig.json
 .config/herdr-app/mods/*/*.d.ts
+{{- /* The tracked keys.json is the Linux defaults plus ours: on macOS Herdr keeps its own (Cmd-based). */}}
+{{ if eq .chezmoi.os "darwin" -}}
+.config/herdr-app/keys.json
+{{ end -}}

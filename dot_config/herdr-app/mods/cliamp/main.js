@@ -3,35 +3,48 @@
 // its own hc terminal, so closing the window leaves the music playing.
 import { View, div } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { checking, closeOverlay, exec, nextCommand, openOverlay, setShared, shared, terminals, theme, window } from "herdr";
-import { nowPlaying, sameView, findCliampTerminal } from "./format.js";
+import { checking, closeOverlay, exec, nextCommand, notify, openOverlay, setShared, shared, theme, window } from "herdr";
+import { nowPlaying, sameView } from "./format.js";
 import { readState, waitForChange, control, ensureTerminal } from "./cliamp.js";
 
-const sleep = (s) => exec("sleep", [String(s)]).catch(() => null);
+// Resolves true after s seconds, false if it couldn't wait (then a loop must stop, not spin).
+const sleep = (s) => exec("sleep", [String(s)]).then(() => true, () => false);
 
 export default class Cliamp extends View {
   init(_props, cx) {
     this.view = null;
+    this.player = null; // the open player window's id; windows don't outlive this copy
     if (checking()) return;
+    // A reload starts a new copy; the old copy's loops see the new token and stop.
+    const token = `${Date.now()}-${Math.random()}`;
+    setShared("cliamp.loop", token);
+    this.current = () => !this.closed && shared("cliamp.loop") === token;
     cx.spawn(async (cx) => {
-      for (;;) {
+      while (this.current()) {
         const c = await nextCommand();
-        if (c === "player") await this.togglePlayer();
-        else await this.act(c, cx);
+        if (!this.current()) break;
+        try {
+          if (c === "player") await this.togglePlayer();
+          else await this.act(c, cx);
+        } catch {}
       }
     });
     cx.spawn(async (cx) => {
-      for (;;) {
+      while (this.current()) {
         await this.refresh(cx);
-        if (window()?.visible === false) await sleep(5);
-        else if (!(await waitForChange())) await sleep(3);
+        const ok = window()?.visible === false ? await sleep(5) : (await waitForChange()) || (await sleep(3));
+        if (!ok && !(await sleep(3))) break;
       }
     });
   }
 
+  async close() {
+    this.closed = true;
+  }
+
   async refresh(cx) {
     const v = nowPlaying(await readState());
-    if (!sameView(v, this.view)) {
+    if (!sameView(v, this.view) && this.current()) {
       this.view = v;
       cx.notify();
     }
@@ -43,20 +56,22 @@ export default class Cliamp extends View {
   }
 
   async togglePlayer() {
-    const open = shared("cliamp.player");
-    // A window gone with its terminal (cliamp quit) or with a layout switch must not eat a press.
-    if (open && open.layout === shared("layout") && findCliampTerminal(terminals())) {
-      closeOverlay(open.id);
-      setShared("cliamp.player", null);
+    if (this.player) {
+      // Closing a window that's already gone (cliamp quit) is harmless; the next press opens.
+      closeOverlay(this.player);
+      this.player = null;
       return;
     }
     const terminal = await ensureTerminal();
-    const id = openOverlay({
+    if (!terminal) {
+      notify({ title: "cliamp is running outside Herdr", body: "Control it from the strip, or quit it to open it here.", level: "info" });
+      return;
+    }
+    // pane.focus can't reach a terminal in an overlay: a click on the window gives it the keyboard.
+    this.player = openOverlay({
       kind: "window", key: "cliamp", width: 760, height: 420,
       layout: { id: "cliamp-player", type: "block", content: { terminal } },
     });
-    // pane.focus can't reach a terminal in an overlay: a click on the window gives it the keyboard.
-    setShared("cliamp.player", { id, layout: shared("layout") });
   }
 
   render(cx) {
@@ -74,7 +89,7 @@ export default class Cliamp extends View {
         div().id("title").min_w(0).truncate().px(6).py(2).rounded(6).cursor_pointer()
           .text_color(v.icon === "♪" ? t.foreground : t.muted)
           .hover((s) => s.bg(t.hover))
-          .on_click((_e, cx) => cx.spawn(async () => this.togglePlayer()))
+          .on_click((_e, cx) => cx.spawn(async () => this.togglePlayer().catch(() => null)))
           .child(`${v.icon} ${v.text}`))
       .child(button("prev", "⏮", "prev"))
       .child(button("toggle", v.icon === "♪" ? "⏸" : "▶", "toggle"))

@@ -34,12 +34,19 @@ export async function control(cmd) {
   } catch {}
 }
 
-/** The address of the terminal running cliamp, starting cliamp (Navidrome) if none is. */
+/** The address of the terminal running cliamp, starting cliamp (Navidrome) if none is running.
+ *  Null when it can't: cliamp already runs outside Herdr (a second one would take over its
+ *  control socket and orphan the first), or hc failed. */
 export async function ensureTerminal() {
   const running = findCliampTerminal(terminals());
   if (running) return running.address;
-  await hc(["rm", "cliamp"]).catch(() => null); // a finished one would hold the name
+  if (await readState()) return null;
   const r = await hc(["run", "--bg", "--json", "--no-parent", "--name", "cliamp", "--",
     "sh", "-c", RESOLVE + 'exec "$c" --provider navidrome']);
-  return JSON.parse(r.stdout).address;
+  if (r.code !== 0) return null;
+  try {
+    return JSON.parse(r.stdout).address ?? null;
+  } catch {
+    return null;
+  }
 }

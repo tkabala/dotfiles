@@ -29,11 +29,14 @@ export function sameView(a, b) {
   return a === b || (!!a && !!b && a.icon === b.icon && a.text === b.text);
 }
 
-const isCliamp = (argv) => (argv ?? []).some((a) => /(^|\/)cliamp$/.test(String(a)));
+// The program only (a mise shim execs the real binary, so its path ends in /cliamp too).
+const isCliamp = (argv) => /(^|\/)cliamp$/.test(String(argv?.[0] ?? ""));
+// Terminals on other machines have addresses like "omarchy/t6": their cliamp plays over there.
+const isLocal = (t) => !String(t.address ?? "").includes("/");
 
-/** The live terminal running cliamp: ours (named cliamp) first, else one started by hand. */
+/** The live local terminal running cliamp: ours (named cliamp) first, else one started by hand. */
 export function findCliampTerminal(terminals) {
-  const live = terminals.filter((t) => t.state === "live");
+  const live = terminals.filter((t) => t.state === "live" && isLocal(t));
   return (
     live.find((t) => t.name === "cliamp") ??
     live.find((t) => isCliamp(t.argv) || isCliamp(t.foreground?.argv)) ??

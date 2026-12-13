@@ -59,3 +59,14 @@ test("findCliampTerminal ignores finished terminals and look-alikes", () => {
   assert.equal(findCliampTerminal([live({ argv: ["cliamped"] })]), null);
   assert.equal(findCliampTerminal([]), null);
 });
+
+test("findCliampTerminal ignores terminals on other machines", () => {
+  assert.equal(findCliampTerminal([live({ address: "omarchy/t6", name: "cliamp", argv: ["cliamp"] })]), null);
+  const local = live({ address: "t9", argv: ["cliamp"] });
+  assert.equal(findCliampTerminal([live({ address: "mikrus/t5", name: "cliamp" }), local]), local);
+});
+
+test("findCliampTerminal only looks at the program, not its arguments", () => {
+  assert.equal(findCliampTerminal([live({ address: "t1", argv: ["nvim", "/home/x/.config/herdr-app/mods/cliamp"] })]), null);
+  assert.equal(findCliampTerminal([live({ address: "t2", argv: ["zsh"], foreground: { argv: ["man", "cliamp"] } })]), null);
+});
