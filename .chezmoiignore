@@ -22,3 +22,7 @@ docs/
 {{ if or (stat (joinPath .chezmoi.destDir ".local/bin/mise")) (lookPath "mise") -}}
 .local/bin/mise
 {{ end -}}
+
+{{- /* Files the Herdr app writes into every mod folder (types for editors). */}}
+.config/herdr-app/mods/*/jsconfig.json
+.config/herdr-app/mods/*/*.d.ts

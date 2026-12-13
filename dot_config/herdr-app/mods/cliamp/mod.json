@@ -1,0 +1,10 @@
+{
+  "place": "none",
+  "title": "Music",
+  "palette": [
+    { "title": "Music: open player", "command": "cliamp.player", "words": "cliamp navidrome music" },
+    { "title": "Music: play/pause", "command": "cliamp.toggle", "words": "cliamp navidrome music" },
+    { "title": "Music: next", "command": "cliamp.next", "words": "cliamp navidrome music" },
+    { "title": "Music: previous", "command": "cliamp.prev", "words": "cliamp navidrome music" }
+  ]
+}

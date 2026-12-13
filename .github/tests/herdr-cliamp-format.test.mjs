@@ -1,7 +1,7 @@
 // Pure logic of the Herdr app's cliamp mod (dot_config/herdr-app/mods/cliamp/format.js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseState, nowPlaying, sameView } from "../../dot_config/herdr-app/mods/cliamp/format.js";
+import { parseState, nowPlaying, sameView, findCliampTerminal } from "../../dot_config/herdr-app/mods/cliamp/format.js";
 
 const snap = (state, track) => ({ state, track });
 
@@ -38,4 +38,24 @@ test("sameView", () => {
   assert.ok(sameView({ icon: "♪", text: "a" }, { icon: "♪", text: "a" }));
   assert.ok(!sameView({ icon: "♪", text: "a" }, { icon: "⏸", text: "a" }));
   assert.ok(!sameView(null, { icon: "♪", text: "a" }));
+});
+
+const live = (t) => ({ state: "live", ...t });
+
+test("findCliampTerminal prefers the one named cliamp", () => {
+  const named = live({ address: "t2", name: "cliamp", argv: null });
+  assert.equal(findCliampTerminal([live({ address: "t1", argv: ["cliamp"] }), named]), named);
+});
+
+test("findCliampTerminal finds a cliamp started by hand, by argv or foreground", () => {
+  const byArgv = live({ address: "t3", argv: ["/home/x/.local/share/mise/installs/github-bjarneo-cliamp/2.5.0/cliamp", "--provider", "navidrome"] });
+  assert.equal(findCliampTerminal([live({ address: "t1", argv: ["zsh"] }), byArgv]), byArgv);
+  const byForeground = live({ address: "t4", argv: ["zsh"], foreground: { argv: ["cliamp"] } });
+  assert.equal(findCliampTerminal([byForeground]), byForeground);
+});
+
+test("findCliampTerminal ignores finished terminals and look-alikes", () => {
+  assert.equal(findCliampTerminal([{ state: "finished", name: "cliamp", argv: ["cliamp"] }]), null);
+  assert.equal(findCliampTerminal([live({ argv: ["cliamped"] })]), null);
+  assert.equal(findCliampTerminal([]), null);
 });

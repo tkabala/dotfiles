@@ -28,3 +28,15 @@ export function nowPlaying(snapshot) {
 export function sameView(a, b) {
   return a === b || (!!a && !!b && a.icon === b.icon && a.text === b.text);
 }
+
+const isCliamp = (argv) => (argv ?? []).some((a) => /(^|\/)cliamp$/.test(String(a)));
+
+/** The live terminal running cliamp: ours (named cliamp) first, else one started by hand. */
+export function findCliampTerminal(terminals) {
+  const live = terminals.filter((t) => t.state === "live");
+  return (
+    live.find((t) => t.name === "cliamp") ??
+    live.find((t) => isCliamp(t.argv) || isCliamp(t.foreground?.argv)) ??
+    null
+  );
+}
