@@ -7,7 +7,8 @@
 {{- $right := list -}}
 {{- range glob (joinPath .chezmoi.destDir ".config/herdr-app/mods/*") -}}
 {{-   $file := joinPath . "layout.json" -}}
-{{-   if stat $file -}}
+{{-   $entry := stat . -}}
+{{-   if and $entry $entry.isDir (stat $file) -}}
 {{-     $mod := include $file | fromJson -}}
 {{-     if eq (toString $mod.into) "right" -}}{{- $right = append $right $mod.block -}}{{- end -}}
 {{-   end -}}

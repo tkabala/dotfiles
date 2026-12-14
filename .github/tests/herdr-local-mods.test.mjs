@@ -21,6 +21,12 @@ function render(template, mods) {
   const dest = mkdtempSync(join(tmpdir(), "herdr-mods-"));
   for (const [name, files] of Object.entries(mods)) {
     const dir = join(dest, ".config/herdr-app/mods", name);
+    // A string is a plain file directly in mods/ (a stray README, .DS_Store).
+    if (typeof files === "string") {
+      mkdirSync(dirname(dir), { recursive: true });
+      writeFileSync(dir, files);
+      continue;
+    }
     mkdirSync(dir, { recursive: true });
     for (const [file, text] of Object.entries(files)) writeFileSync(join(dir, file), text);
   }
@@ -94,4 +100,14 @@ test("layout: two mods in name order", opts, () => {
   const r = render(LAYOUT, { "b-example": layoutMod("b-example"), "a-example": layoutMod("a-example") });
   assert.equal(r.code, 0, r.stderr);
   assert.deepEqual(JSON.parse(r.stdout).children.slice(-2).map((c) => c.id), ["a-example", "b-example"]);
+});
+
+test("a plain file in mods/ is skipped", opts, () => {
+  const mods = { ".DS_Store": "x", example: { "keys.json": '{"global":{"ctrl-shift-f12":"mod.open:example"}}' } };
+  const keys = render(KEYS, mods);
+  assert.equal(keys.code, 0, keys.stderr);
+  assert.equal(JSON.parse(keys.stdout).global["ctrl-shift-f12"], "mod.open:example");
+  const layout = render(LAYOUT, { ".DS_Store": "x" });
+  assert.equal(layout.code, 0, layout.stderr);
+  assert.equal(layout.stdout, trackedLayout());
 });

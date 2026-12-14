@@ -6,7 +6,8 @@
 {{- $extra := dict -}}
 {{- range glob (joinPath .chezmoi.destDir ".config/herdr-app/mods/*") -}}
 {{-   $file := joinPath . "keys.json" -}}
-{{-   if stat $file -}}
+{{-   $entry := stat . -}}
+{{-   if and $entry $entry.isDir (stat $file) -}}
 {{-     range $key, $action := (include $file | fromJson).global -}}
 {{-       if not (hasKey $tracked.global $key) -}}{{- $_ := set $extra $key $action -}}{{- end -}}
 {{-     end -}}
