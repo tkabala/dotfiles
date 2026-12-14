@@ -1,0 +1,64 @@
+// The Herdr app's keys.json and layouts/mine.json templates: mods linked into
+// ~/.config/herdr-app/mods/ from elsewhere may bring keys and a layout block.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const REPO = join(dirname(fileURLToPath(import.meta.url)), "../..");
+const HAS_CHEZMOI = spawnSync("chezmoi", ["--version"]).status === 0;
+const KEYS = "dot_config/herdr-app/keys.json.tmpl";
+const LAYOUT = "dot_config/herdr-app/layouts/mine.json.tmpl";
+const trackedKeys = () => readFileSync(join(REPO, ".chezmoitemplates/herdr-app/keys.json"), "utf8");
+const trackedLayout = () => readFileSync(join(REPO, ".chezmoitemplates/herdr-app/layouts/mine.json"), "utf8");
+
+// Renders a template against a temporary destination holding `mods`:
+// { name: { "mod.json": "...", "keys.json": "...", "layout.json": "..." } }.
+function render(template, mods) {
+  const dest = mkdtempSync(join(tmpdir(), "herdr-mods-"));
+  for (const [name, files] of Object.entries(mods)) {
+    const dir = join(dest, ".config/herdr-app/mods", name);
+    mkdirSync(dir, { recursive: true });
+    for (const [file, text] of Object.entries(files)) writeFileSync(join(dir, file), text);
+  }
+  const config = join(dest, "chezmoi.toml");
+  writeFileSync(config, "");
+  const r = spawnSync(
+    "chezmoi",
+    ["execute-template", "--config", config, "--source", REPO, "--destination", dest],
+    { input: readFileSync(join(REPO, template), "utf8"), encoding: "utf8" },
+  );
+  return { code: r.status, stdout: r.stdout, stderr: r.stderr };
+}
+
+const plain = { example: { "mod.json": "{}" } };
+const opts = { skip: !HAS_CHEZMOI && "chezmoi not installed" };
+
+test("keys: no extras is the tracked file", opts, () => {
+  const r = render(KEYS, plain);
+  assert.equal(r.code, 0, r.stderr);
+  assert.equal(r.stdout, trackedKeys());
+});
+
+test("keys: a mod's key is added", opts, () => {
+  const r = render(KEYS, { example: { "mod.json": "{}", "keys.json": '{"global":{"ctrl-shift-f12":"mod.open:example"}}' } });
+  assert.equal(r.code, 0, r.stderr);
+  const out = JSON.parse(r.stdout);
+  const tracked = JSON.parse(trackedKeys());
+  assert.equal(out.global["ctrl-shift-f12"], "mod.open:example");
+  assert.deepEqual(out.terminal, tracked.terminal);
+  for (const [k, v] of Object.entries(tracked.global)) assert.equal(out.global[k], v);
+});
+
+test("keys: tracked binding wins", opts, () => {
+  const r = render(KEYS, { example: { "keys.json": '{"global":{"alt-1":"mod.open:example"}}' } });
+  assert.equal(r.code, 0, r.stderr);
+  assert.equal(JSON.parse(r.stdout).global["alt-1"], "space.select:1");
+});
+
+test("keys: bad JSON fails", opts, () => {
+  assert.notEqual(render(KEYS, { example: { "keys.json": "{" } }).code, 0);
+});

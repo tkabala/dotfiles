@@ -1,0 +1,20 @@
+{{- /* Tracked keys (.chezmoitemplates/herdr-app/keys.json) plus the "global" keys of every
+       mod folder in mods/ that has a keys.json, such as a mod linked from elsewhere. A key
+       the tracked file binds keeps its tracked binding. Nothing to add: the tracked file as is. */ -}}
+{{- $base := include ".chezmoitemplates/herdr-app/keys.json" -}}
+{{- $tracked := fromJson $base -}}
+{{- $extra := dict -}}
+{{- range glob (joinPath .chezmoi.destDir ".config/herdr-app/mods/*") -}}
+{{-   $file := joinPath . "keys.json" -}}
+{{-   if stat $file -}}
+{{-     range $key, $action := (include $file | fromJson).global -}}
+{{-       if not (hasKey $tracked.global $key) -}}{{- $_ := set $extra $key $action -}}{{- end -}}
+{{-     end -}}
+{{-   end -}}
+{{- end -}}
+{{- if not $extra -}}
+{{-   $base -}}
+{{- else -}}
+{{-   $_ := set $tracked "global" (merge $tracked.global $extra) -}}
+{{-   toPrettyJson $tracked }}
+{{ end -}}
