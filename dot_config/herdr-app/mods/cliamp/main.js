@@ -1,7 +1,7 @@
 // Now playing in cliamp, at the right of the tab bar, with ⏮ ⏯ ⏭; clicking the
 // title (or ctrl-alt-m) shows cliamp itself in a floating window. cliamp runs in
 // its own hc terminal, so closing the window leaves the music playing.
-import { View, div } from "gpui-kit";
+import { View, div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { checking, closeOverlay, exec, nextCommand, notify, openOverlay, setShared, shared, theme, window } from "herdr";
 import { nowPlaying, sameView } from "./format.js";
@@ -79,11 +79,12 @@ export default class Cliamp extends View {
     const v = this.view;
     const root = h_flex().id("root").size_full().items_center().justify_end().gap(2).px(10).pt(10); // pt: level with the tabs
     if (!v) return root;
-    const button = (id, glyph, cmd) =>
-      div().id(id).flex_none().px(6).py(2).rounded(6).cursor_pointer().text_size(15).text_color(t.muted)
+    // Own SVG icons: the UI font has no ⏮⏯⏭, and the fallback font draws them small and low.
+    const button = (id, icon, cmd) =>
+      div().id(id).flex_none().p(5).rounded(6).cursor_pointer().text_color(t.muted)
         .hover((s) => s.bg(t.hover).text_color(t.foreground))
         .on_click((_e, cx) => cx.spawn(async (cx) => this.act(cmd, cx)))
-        .child(glyph);
+        .child(svg(`mods/cliamp/${icon}.svg`).size(14));
     return root.text_size(12)
       .child(
         div().id("title").min_w(0).truncate().px(6).py(2).rounded(6).cursor_pointer()
@@ -91,8 +92,8 @@ export default class Cliamp extends View {
           .hover((s) => s.bg(t.hover))
           .on_click((_e, cx) => cx.spawn(async () => this.togglePlayer().catch(() => null)))
           .child(`${v.icon} ${v.text}`))
-      .child(button("prev", "⏮", "prev"))
-      .child(button("toggle", v.icon === "♪" ? "⏸" : "▶", "toggle"))
-      .child(button("next", "⏭", "next"));
+      .child(button("prev", "prev", "prev"))
+      .child(button("toggle", v.icon === "♪" ? "pause" : "play", "toggle"))
+      .child(button("next", "next", "next"));
   }
 }
