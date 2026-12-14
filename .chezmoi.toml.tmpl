@@ -12,6 +12,9 @@
 {{-   end -}}
 {{- end -}}
 
+# Where this repo is checked out: kept when `chezmoi init` regenerates this file.
+sourceDir = {{ .chezmoi.sourceDir | quote }}
+
 [data]
   minimal = {{ $minimal }}
   work = {{ $work }}

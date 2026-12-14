@@ -172,6 +172,11 @@ shipped mods and layouts, state, the `jsconfig.json`/`*.d.ts` it puts in every m
   previous; also "Music: …" in the palette. Its logic is tested by
   `node --test '.github/tests/*.test.mjs'`; check the mod with
   `herdr-app check ~/.config/herdr-app/mods/cliamp`.
+- `mods/sheet-side-mine/`: my copy of Herdr's sidebar mod, used only for the Spaces list in
+  `mine.json` (the agents list stays on the shipped `sheet-side`). Changes: drag machine
+  headers to sort machines (saved as `machines.order`), a bigger new-space button, and no
+  folding of machines. Herdr updates don't reach this copy: diff it against
+  `mods/sheet-side/` after a Herdr release. Order logic is in `order.js`, tested like cliamp.
 - `keys.json`: edit it in `.chezmoitemplates/herdr-app/keys.json`. Herdr stops updating a
   keys file you've edited, so new default shortcuts from Herdr releases have to be added
   there by hand. Not deployed on macOS, where Herdr's own Cmd-based defaults stay.
