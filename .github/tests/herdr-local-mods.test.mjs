@@ -62,3 +62,36 @@ test("keys: tracked binding wins", opts, () => {
 test("keys: bad JSON fails", opts, () => {
   assert.notEqual(render(KEYS, { example: { "keys.json": "{" } }).code, 0);
 });
+
+const block = (id) => ({ id, type: "block", size: { px: 300 }, content: { mod: id } });
+const layoutMod = (id, into = "right") => ({ "mod.json": "{}", "layout.json": JSON.stringify({ into, block: block(id) }) });
+
+test("layout: no extras is the tracked file", opts, () => {
+  const r = render(LAYOUT, plain);
+  assert.equal(r.code, 0, r.stderr);
+  assert.equal(r.stdout, trackedLayout());
+});
+
+test("layout: right block appended to root", opts, () => {
+  const r = render(LAYOUT, { example: layoutMod("example") });
+  assert.equal(r.code, 0, r.stderr);
+  const out = JSON.parse(r.stdout);
+  const tracked = JSON.parse(trackedLayout());
+  assert.equal(out.children.length, tracked.children.length + 1);
+  assert.deepEqual(out.children.at(-1), block("example"));
+  assert.deepEqual(out.children.slice(0, -1), tracked.children);
+  assert.deepEqual(out.cloned_from, tracked.cloned_from);
+  assert.deepEqual(out.options, tracked.options);
+});
+
+test("layout: unknown slot ignored", opts, () => {
+  const r = render(LAYOUT, { example: layoutMod("example", "nowhere") });
+  assert.equal(r.code, 0, r.stderr);
+  assert.equal(r.stdout, trackedLayout());
+});
+
+test("layout: two mods in name order", opts, () => {
+  const r = render(LAYOUT, { "b-example": layoutMod("b-example"), "a-example": layoutMod("a-example") });
+  assert.equal(r.code, 0, r.stderr);
+  assert.deepEqual(JSON.parse(r.stdout).children.slice(-2).map((c) => c.id), ["a-example", "b-example"]);
+});

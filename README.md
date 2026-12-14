@@ -161,7 +161,8 @@ Of `~/.config/herdr-app`, only these are tracked; Herdr writes the rest itself (
 shipped mods and layouts, state, the `jsconfig.json`/`*.d.ts` it puts in every mod folder):
 
 - `layouts/mine.json`: a clone of the shipped `main` layout with the music strip beside the
-  tab bar. On a new machine, switch to it once: `ctrl-shift-l`, or
+  tab bar; edit it in `.chezmoitemplates/herdr-app/layouts/mine.json` (the template adds
+  blocks from local mods, below). On a new machine, switch to it once: `ctrl-shift-l`, or
   `herdr-app do layout.switch '{"name":"mine"}'`.
 - `mods/cliamp/`: the strip shows what [cliamp](https://github.com/bjarneo/cliamp) is playing
   (`♪`/`⏸ Artist – Title`) with ⏮ ⏯ ⏭; clicking the title opens cliamp in a floating window.
@@ -171,10 +172,28 @@ shipped mods and layouts, state, the `jsconfig.json`/`*.d.ts` it puts in every m
   previous; also "Music: …" in the palette. Its logic is tested by
   `node --test '.github/tests/*.test.mjs'`; check the mod with
   `herdr-app check ~/.config/herdr-app/mods/cliamp`.
-- `keys.json`: Herdr stops updating a keys file you've edited, so new default shortcuts
-  from Herdr releases have to be added here by hand. Not deployed on macOS, where Herdr's
-  own Cmd-based defaults stay.
+- `keys.json`: edit it in `.chezmoitemplates/herdr-app/keys.json`. Herdr stops updating a
+  keys file you've edited, so new default shortcuts from Herdr releases have to be added
+  there by hand. Not deployed on macOS, where Herdr's own Cmd-based defaults stay.
 - `settings.json`: zoom, fonts, sounds, terminal scroll speed.
+
+#### Local mods
+
+A mod that isn't in these dotfiles (a folder or symlink put into
+`~/.config/herdr-app/mods/` by something else) can bring its own keys and a place in
+`mine.json`. Two optional files in its folder, picked up at the next `chezmoi apply`:
+
+- `keys.json`: `{"global": {"ctrl-shift-f12": "mod.open:example"}}`, added to `keys.json`.
+  A key the tracked file already binds keeps the tracked binding.
+- `layout.json`: `{"into": "right", "block": {"id": "example", "type": "block", "size":
+  {"px": 300}, "content": {"mod": "example"}}}`. Slot `right` appends the block to the
+  layout's root row, the far right of the window; other slots are ignored.
+
+With no such files both come out exactly as tracked. The templates are tested by
+`.github/tests/herdr-local-mods.test.mjs`. Herdr can also save a structure change into
+`mine.json` itself (`layout.set` on a personal layout): copy such a change into
+`.chezmoitemplates/herdr-app/layouts/mine.json` by hand, leaving out the local mods'
+blocks (`chezmoi re-add` skips templates, so it won't copy them for you).
 
 ## Claude Code status line
 

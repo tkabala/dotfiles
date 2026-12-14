@@ -1,0 +1,21 @@
+{{- /* The tracked layout (.chezmoitemplates/herdr-app/layouts/mine.json) plus the blocks of
+       mod folders in mods/ whose layout.json is {"into": "<slot>", "block": {...}}, such as
+       a mod linked from elsewhere. Slots: "right", appended to the root row (the far right
+       of the window), in mod name order; other slots are ignored. No blocks: the tracked
+       file as is. */ -}}
+{{- $base := include ".chezmoitemplates/herdr-app/layouts/mine.json" -}}
+{{- $right := list -}}
+{{- range glob (joinPath .chezmoi.destDir ".config/herdr-app/mods/*") -}}
+{{-   $file := joinPath . "layout.json" -}}
+{{-   if stat $file -}}
+{{-     $mod := include $file | fromJson -}}
+{{-     if eq (toString $mod.into) "right" -}}{{- $right = append $right $mod.block -}}{{- end -}}
+{{-   end -}}
+{{- end -}}
+{{- if not $right -}}
+{{-   $base -}}
+{{- else -}}
+{{-   $layout := fromJson $base -}}
+{{-   $_ := set $layout "children" (concat $layout.children $right) -}}
+{{-   toPrettyJson $layout }}
+{{ end -}}
