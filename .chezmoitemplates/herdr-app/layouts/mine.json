@@ -308,6 +308,17 @@
               "window_drag": true
             },
             {
+              "id": "news",
+              "type": "block",
+              "size": {
+                "px": 130
+              },
+              "window_drag": true,
+              "content": {
+                "mod": "brzask"
+              }
+            },
+            {
               "id": "music",
               "type": "block",
               "size": {

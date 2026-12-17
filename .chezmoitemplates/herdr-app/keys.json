@@ -59,6 +59,7 @@
     "ctrl-shift-l": "layout.switch",
     "f2": "tab.rename",
     "shift-f2": "space.rename",
+    "ctrl-alt-n": "brzask.reader",
     "ctrl-alt-m": "cliamp.player",
     "ctrl-alt-space": "cliamp.toggle",
     "ctrl-alt-.": "cliamp.next",
