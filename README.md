@@ -172,6 +172,19 @@ shipped mods and layouts, state, the `jsconfig.json`/`*.d.ts` it puts in every m
   previous; also "Music: …" in the palette. Its logic is tested by
   `node --test '.github/tests/*.test.mjs'`; check the mod with
   `herdr-app check ~/.config/herdr-app/mods/cliamp`.
+- `mods/brzask/`: today's [brzask](https://github.com/tkabala/brzask) digest. Beside the tab
+  bar, `☀ 2/7 · 0/7` counts what's read out of the 7 per profile (`?`: the token was refused;
+  dimmed: brzask couldn't be reached). Clicking it, `ctrl-alt-n` or "News: today's digest"
+  in the palette opens a window listing the picks; an article shows its brief (gist, points,
+  caveats), and **Open original ↗** opens it in the browser through brzask, which counts it
+  as read. Before 07:00 it shows the newest digest there is. Reading a brief counts too once
+  brzask lets read tokens record a brief view; until then it's only ticked here.
+  It reads `~/.config/brzask/herdr.json` (not tracked, mode 600), one read token per profile:
+  `{"url": "https://brzask.mikrus.dev", "profiles": {"main": "brz_…", "hobby": "brz_…"}}`.
+  Make the tokens on the VPS, in `/root/snippets/brzask`:
+  `docker compose exec -T api brzask tokens create herdr-<slug> --scope read --user tomek --profile <slug>`
+  (names must be unique: on a second machine add its name, e.g. `herdr-main-mac`).
+  Without the file nothing shows. Check the mod with `herdr-app check ~/.config/herdr-app/mods/brzask`.
 - `mods/sheet-side-mine/`: my copy of Herdr's sidebar mod, used only for the Spaces list in
   `mine.json` (the agents list stays on the shipped `sheet-side`). Changes: drag machine
   headers to sort machines (saved as `machines.order`), a bigger new-space button, and no

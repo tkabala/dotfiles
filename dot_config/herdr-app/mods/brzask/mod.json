@@ -1,0 +1,7 @@
+{
+  "place": "none",
+  "title": "News",
+  "palette": [
+    { "title": "News: today's digest", "command": "brzask.reader", "words": "brzask news digest" }
+  ]
+}
