@@ -177,8 +177,8 @@ shipped mods and layouts, state, the `jsconfig.json`/`*.d.ts` it puts in every m
   dimmed: brzask couldn't be reached). Clicking it, `ctrl-alt-n` or "News: today's digest"
   in the palette opens a window listing the picks; an article shows its brief (gist, points,
   caveats), and **Open original ↗** opens it in the browser through brzask, which counts it
-  as read. Before 07:00 it shows the newest digest there is. Reading a brief counts too once
-  brzask lets read tokens record a brief view; until then it's only ticked here.
+  as read. Before 07:00 it shows the newest digest there is. Reading a brief counts too: a
+  read token may record a brief view (brzask after 0.5.0).
   It reads `~/.config/brzask/herdr.json` (not tracked, mode 600), one read token per profile:
   `{"url": "https://brzask.mikrus.dev", "profiles": {"main": "brz_…", "hobby": "brz_…"}}`.
   Make the tokens on the VPS, in `/root/snippets/brzask`:

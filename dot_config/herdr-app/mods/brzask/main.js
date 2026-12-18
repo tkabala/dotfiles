@@ -11,7 +11,7 @@ import { counterView, dayLabel, firstUnread, isRead, openLink, parseConfig, prof
 import { loadBrief, loadDay, recordBriefOpen } from "./api.js";
 
 const DAYS = "brzask.days"; // { <slug>: Day }
-const READ = "brzask.read"; // ["<slug>:<id>"]: read in Herdr (kept while brzask can't record it)
+const READ = "brzask.read"; // ["<slug>:<id>"]: read in Herdr, ticked before the next refresh shows it
 const READER = "brzask.reader"; // the open reader's overlay id, or null
 const REFRESH_MS = 30 * 60 * 1000;
 
@@ -157,7 +157,7 @@ export default class Brzask extends View {
         this.briefs.set(key, b);
         if (b) {
           markRead(slug, a.id);
-          recordBriefOpen(this.cfg.url, this.profile(slug), a.id); // 403 until brzask lets read tokens record it
+          recordBriefOpen(this.cfg.url, this.profile(slug), a.id); // a read token may record it (brzask ADR 0030)
         }
         cx.notify();
       });
