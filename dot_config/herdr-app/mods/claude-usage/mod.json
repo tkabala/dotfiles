@@ -1,0 +1,7 @@
+{
+  "place": "none",
+  "title": "Claude usage",
+  "palette": [
+    { "title": "Claude usage: refresh", "command": "claude-usage.refresh", "words": "claude anthropic limits usage session week" }
+  ]
+}

@@ -267,6 +267,16 @@
           }
         },
         {
+          "id": "claude-usage",
+          "type": "block",
+          "content": {
+            "mod": "claude-usage"
+          },
+          "size": {
+            "px": 96
+          }
+        },
+        {
           "id": "sidebar-footer",
           "type": "block",
           "content": {

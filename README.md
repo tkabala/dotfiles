@@ -185,6 +185,18 @@ shipped mods and layouts, state, the `jsconfig.json`/`*.d.ts` it puts in every m
   `docker compose exec -T api brzask tokens create herdr-<slug> --scope read --user tomek --profile <slug>`
   (names must be unique: on a second machine add its name, e.g. `herdr-main-mac`).
   Without the file nothing shows. Check the mod with `herdr-app check ~/.config/herdr-app/mods/brzask`.
+- `mods/claude-usage/`: Claude subscription limits at the bottom of the sidebar, without
+  opening Claude Code: `Session 42% · resets in 2h10m` and `Week 61% · resets Mon 09:00`,
+  each with a thin bar (yellow from 75%, red from 90%; a folded sidebar shows just the two
+  percents). It asks Anthropic's usage endpoint with Claude Code's own sign-in
+  (`$CLAUDE_CONFIG_DIR` or `~/.claude/.credentials.json`; on a Mac without that file, the
+  keychain), at most every 15 minutes; ↻ or "Claude usage: refresh" in the palette asks now.
+  The last answer is kept in `~/.config/herdr-app/data/claude-usage.json` (numbers only, no
+  token). It never refreshes the token itself: when it has lapsed the last numbers stay,
+  marked "paused, start Claude Code to refresh"; "sign-in expired" means `claude auth login`.
+  Rate-limited checks keep the last numbers (`as of 13:40` once they're over 15 minutes old).
+  Logic in `usage.js`, tested like cliamp; check with
+  `herdr-app check ~/.config/herdr-app/mods/claude-usage`.
 - `mods/sheet-side-mine/`: my copy of Herdr's sidebar mod, used only for the Spaces list in
   `mine.json` (the agents list stays on the shipped `sheet-side`). Changes: drag machine
   headers to sort machines (saved as `machines.order`), a bigger new-space button, and no
