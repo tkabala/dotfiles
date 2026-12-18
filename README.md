@@ -42,7 +42,7 @@ On first apply it also:
   not packaged there). Work machines also get java (Corretto 21), maven, kubectl, helm, aws-cli, govc,
   vault, `glab` and playwright-cli. `mise up` updates them. Among them is
   [cliamp](https://github.com/bjarneo/cliamp), the music player: run `cliamp setup` once
-  per machine for Navidrome. Its `~/.config/cliamp/config.toml` holds the password and cliamp
+  per machine to choose its source (Navidrome, radio, local files…). Its `~/.config/cliamp/config.toml` holds the password and cliamp
   rewrites it, so it isn't tracked. `~/.zshrc` activates
   mise before oh-my-zsh, so the `gh` and `glab` plugins set up their completions.
   `mise use -g` edits the file in your home directory, not the repo: copy the change
@@ -166,7 +166,7 @@ shipped mods and layouts, state, the `jsconfig.json`/`*.d.ts` it puts in every m
   `herdr-app do layout.switch '{"name":"mine"}'`.
 - `mods/cliamp/`: the strip shows what [cliamp](https://github.com/bjarneo/cliamp) is playing
   (`♪`/`⏸ Artist – Title`) with ⏮ ⏯ ⏭; clicking the title opens cliamp in a floating window.
-  cliamp runs in an hc terminal named `cliamp` with Navidrome, so hiding the window keeps the
+  cliamp runs in an hc terminal named `cliamp` with the machine's default source, so hiding the window keeps the
   music going. A cliamp started by hand is reused, never doubled.
   Keys: `ctrl-alt-m` player, `ctrl-alt-space` play/pause, `ctrl-alt-.` next, `ctrl-alt-,`
   previous; also "Music: …" in the palette. Its logic is tested by

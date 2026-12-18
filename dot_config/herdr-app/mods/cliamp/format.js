@@ -3,11 +3,12 @@
 
 const MAX = 40;
 
-/** The snapshot from `cliamp remote state` output, or null (not running, not JSON, not ok). */
+/** { state, track } from `cliamp remote state` output (cliamp 3), or null (not running, not JSON). */
 export function parseState(stdout) {
   try {
     const r = JSON.parse(stdout);
-    return r && r.ok && r.snapshot ? r.snapshot : null;
+    const state = r?.player?.state;
+    return typeof state === "string" ? { state, track: r.track ?? null } : null;
   } catch {
     return null;
   }

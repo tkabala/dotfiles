@@ -27,10 +27,15 @@ test("truncates to 40 characters by code point", () => {
 });
 
 test("parseState", () => {
-  assert.deepEqual(parseState('{"ok":true,"snapshot":{"state":"stopped"}}'), { state: "stopped" });
+  assert.deepEqual(parseState('{"revision":1,"player":{"state":"stopped"},"track":null}'), { state: "stopped", track: null });
+  assert.deepEqual(
+    parseState('{"player":{"state":"playing"},"track":{"title":"Down Pitch","artist":"Ketsa","stream":true}}'),
+    { state: "playing", track: { title: "Down Pitch", artist: "Ketsa", stream: true } });
+  assert.equal(parseState('{"ok":true,"snapshot":{"state":"stopped"}}'), null); // cliamp 2's shape
   assert.equal(parseState(""), null);
   assert.equal(parseState("dial tcp: no route"), null);
   assert.equal(parseState('{"ok":false}'), null);
+  assert.equal(parseState("null"), null);
 });
 
 test("sameView", () => {
