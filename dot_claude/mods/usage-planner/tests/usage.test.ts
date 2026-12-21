@@ -32,7 +32,8 @@ test('warns once per threshold, highest crossed only', async ($, on) => {
   await $.session.measure(at(85, 30) as never)
   expect(session.appended().length).toBe(1)
 
-  expect(text.includes('information, not an instruction')).toBe(true)
+  expect(text.includes('Information only')).toBe(true)
+  expect(text.includes("don't stop, pause or hand back")).toBe(true)
 
   await $.session.measure(at(91, 52) as never)
   expect(session.appended().length).toBe(2)
@@ -148,4 +149,20 @@ test('the pace says whether the window lasts until the reset', async () => {
   expect(paceEstimate(slow, first, later)).toBe('at the pace since 2h00m ago (0.05%/h) it lasts past the reset')
   expect(paceEstimate(limit, first, NOW + 5 * 60_000)).toBe(null) // too short to tell
   expect(paceEstimate(limit, { ...first, resetsAt: 'other' }, later)).toBe(null)
+})
+
+test('below 90% a window lasting past its reset gets no turns-left count', async ($, on) => {
+  mock.store(on)
+  const clock = mock.clock(on, { now: NOW })
+  const session = mock.session(on)
+  on('session.measure', (_, e) => ({ changed: e.changed }))
+
+  await $.session.measure(at(40, 30) as never) // first reading of the window
+  await clock.advance(3_600_000)
+  await $.session.measure(at(61, 30) as never) // 21 points an hour, 39 left: past the reset in 1 h
+  const text = JSON.stringify(session.appended()[0]?.message.content)
+  expect(text.includes('lasts past the reset')).toBe(true)
+  expect(text.includes('turns left')).toBe(false)
+  expect(text.includes('a turn is one user prompt')).toBe(false)
+  expect(text.includes('Information only')).toBe(true)
 })

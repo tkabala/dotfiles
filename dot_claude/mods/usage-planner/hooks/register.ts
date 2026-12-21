@@ -192,17 +192,24 @@ export const register: Register = on => {
       warned[l.kind] = { resetsAt, level: crossed }
       const name = l.kind === 'five_hour' ? '5-hour' : 'weekly'
       const left = Math.max(0, 100 - l.percentUsed)
-      const estimate = turnEstimate(left, burn[l.kind])
       const paceText = paceEstimate(l, pace[l.kind], now)
-      const advice =
-        crossed >= ADVICE_LEVEL
-          ? 'Put the most important remaining steps first and checkpoint as you go; size new work by the turns left.'
-          : 'This is information, not an instruction: keep the current plan, subagents included, unless it ' +
-            'clearly will not fit what is left.'
+      const advise = crossed >= ADVICE_LEVEL
+      // Below the advice level a turns-left count read as "almost out" and agents
+      // stopped mid-plan, even on a window lasting past its reset (2026-12-21 retro):
+      // it is left out there when the pace already says the window lasts.
+      const lasts = paceOf(l, pace[l.kind], now)?.runsOut === false
+      const estimate =
+        !advise && lasts
+          ? ''
+          : `${turnEstimate(left, burn[l.kind])} (a turn is one user prompt with all its tool calls). `
+      const advice = advise
+        ? 'Put the most important remaining steps first and checkpoint as you go; size new work by the turns left.'
+        : 'Information only: hitting the limit pauses this session until the reset and loses nothing, so ' +
+          "don't stop, pause or hand back because of this note; keep the current plan, subagents included."
       notes.push(
         `${name} usage window is at ${l.percentUsed}%, resets in ${untilReset(l.resetsAt, now)}; ` +
           (paceText ? `${paceText}; ` : '') +
-          `${estimate} (a turn is one user prompt with all its tool calls). ${advice}`,
+          `${estimate}${advice}`,
       )
       $.ui.toast(`${name} usage at ${l.percentUsed}% (resets in ${untilReset(l.resetsAt, now)})`)
     }
