@@ -1,9 +1,9 @@
 // Now playing in cliamp, at the right of the tab bar, with ⏮ ⏯ ⏭; clicking the
-// title (or ctrl-alt-m) shows cliamp itself in a floating window. cliamp runs in
-// its own hc terminal, so closing the window leaves the music playing.
+// title (or ctrl-alt-m) shows cliamp itself in a dialog that has the keyboard. cliamp
+// runs in its own hc terminal, so closing the dialog leaves the music playing.
 import { View, div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { checking, closeOverlay, exec, nextCommand, notify, openOverlay, setShared, shared, theme, window } from "herdr";
+import { checking, closeOverlay, exec, focused, nextCommand, notify, openOverlay, setShared, shared, theme, window } from "herdr";
 import { nowPlaying, sameView } from "./format.js";
 import { readState, waitForChange, control, ensureTerminal } from "./cliamp.js";
 
@@ -13,7 +13,7 @@ const sleep = (s) => exec("sleep", [String(s)]).then(() => true, () => false);
 export default class Cliamp extends View {
   init(_props, cx) {
     this.view = null;
-    this.player = null; // the open player window's id; windows don't outlive this copy
+    this.player = null; // the player dialog's id and terminal; overlays don't outlive this copy
     if (checking()) return;
     // A reload starts a new copy; the old copy's loops see the new token and stop.
     const token = `${Date.now()}-${Math.random()}`;
@@ -56,9 +56,11 @@ export default class Cliamp extends View {
   }
 
   async togglePlayer() {
-    if (this.player) {
-      // Closing a window that's already gone (cliamp quit) is harmless; the next press opens.
-      closeOverlay(this.player);
+    // A click beside the dialog closes it without telling us: it's open while its terminal
+    // has the keyboard in an overlay (focused() reports that with no pane).
+    const f = focused();
+    if (this.player && f?.pane === null && f.terminal === this.player.terminal) {
+      closeOverlay(this.player.id);
       this.player = null;
       return;
     }
@@ -67,11 +69,13 @@ export default class Cliamp extends View {
       notify({ title: "cliamp is running outside Herdr", body: "Control it from the strip, or quit it to open it here.", level: "info" });
       return;
     }
-    // pane.focus can't reach a terminal in an overlay: a click on the window gives it the keyboard.
-    this.player = openOverlay({
-      kind: "window", key: "cliamp", width: 760, height: 420,
+    // A dialog takes the keyboard when it opens; a window doesn't, and pane.focus can't reach it.
+    // Esc goes to cliamp (Back); ctrl-alt-m or a click beside it closes it.
+    const id = openOverlay({
+      kind: "dialog", width: 760, height: 420,
       layout: { id: "cliamp-player", type: "block", content: { terminal } },
     });
+    this.player = { id, terminal };
   }
 
   render(cx) {

@@ -165,8 +165,9 @@ shipped mods and layouts, state, the `jsconfig.json`/`*.d.ts` it puts in every m
   blocks from local mods, below). On a new machine, switch to it once: `ctrl-shift-l`, or
   `herdr-app do layout.switch '{"name":"mine"}'`.
 - `mods/cliamp/`: the strip shows what [cliamp](https://github.com/bjarneo/cliamp) is playing
-  (`♪`/`⏸ Artist – Title`) with ⏮ ⏯ ⏭; clicking the title opens cliamp in a floating window.
-  cliamp runs in an hc terminal named `cliamp` with the machine's default source, so hiding the window keeps the
+  (`♪`/`⏸ Artist – Title`) with ⏮ ⏯ ⏭; clicking the title (or `ctrl-alt-m`) opens cliamp in a dialog with the keyboard: pick a song
+  without the mouse; `ctrl-alt-m` or a click beside it closes it.
+  cliamp runs in an hc terminal named `cliamp` with the machine's default source, so hiding the dialog keeps the
   music going. A cliamp started by hand is reused, never doubled.
   Keys: `ctrl-alt-m` player, `ctrl-alt-space` play/pause, `ctrl-alt-.` next, `ctrl-alt-,`
   previous; also "Music: …" in the palette. Its logic is tested by
