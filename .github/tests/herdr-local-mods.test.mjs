@@ -78,14 +78,43 @@ test("layout: no extras is the tracked file", opts, () => {
   assert.equal(r.stdout, trackedLayout());
 });
 
-test("layout: right block appended to root", opts, () => {
+const findNode = (node, id) =>
+  node?.id === id ? node : (node?.children ?? []).map((c) => findNode(c, id)).find(Boolean) ?? null;
+
+test("layout: tracked window buttons sit at the end of the tab bar's row, hidden", () => {
+  const tracked = JSON.parse(trackedLayout());
+  const row = findNode(tracked, "tabs-row");
+  assert.equal(row.children.at(-1).id, "window-buttons");
+  assert.equal(row.children.at(-1).hidden, true);
+  assert.equal(findNode(tracked, "tabs").content.mod, "sheet-tabs-mine");
+});
+
+test("layout: right block appended to root, with the window buttons on top", opts, () => {
   const r = render(LAYOUT, { example: layoutMod("example") });
   assert.equal(r.code, 0, r.stderr);
   const out = JSON.parse(r.stdout);
   const tracked = JSON.parse(trackedLayout());
   assert.equal(out.children.length, tracked.children.length + 1);
-  assert.deepEqual(out.children.at(-1), block("example"));
+
+  // The tab bar's row loses its window buttons, nothing else.
+  const trackedRow = findNode(tracked, "tabs-row");
+  const buttons = trackedRow.children.at(-1);
+  trackedRow.children = trackedRow.children.slice(0, -1);
   assert.deepEqual(out.children.slice(0, -1), tracked.children);
+
+  // The block keeps its width on a column whose top row, as tall as the tab bar's, holds them.
+  const edge = out.children.at(-1);
+  assert.equal(edge.id, "example-edge");
+  assert.equal(edge.type, "column");
+  assert.deepEqual(edge.size, block("example").size);
+  const [top, inner] = edge.children;
+  assert.equal(top.id, "window-buttons");
+  assert.equal(top.hidden, true);
+  assert.deepEqual(top.size, trackedRow.size);
+  assert.deepEqual(top.children, [{ ...buttons, id: "window-buttons-block", size: { weight: 1 }, hidden: undefined }]
+    .map(({ hidden, ...rest }) => rest));
+  assert.deepEqual(inner, { ...block("example"), size: { weight: 1 } });
+
   assert.deepEqual(out.cloned_from, tracked.cloned_from);
   assert.deepEqual(out.options, tracked.options);
 });
@@ -99,7 +128,10 @@ test("layout: unknown slot ignored", opts, () => {
 test("layout: two mods in name order", opts, () => {
   const r = render(LAYOUT, { "b-example": layoutMod("b-example"), "a-example": layoutMod("a-example") });
   assert.equal(r.code, 0, r.stderr);
-  assert.deepEqual(JSON.parse(r.stdout).children.slice(-2).map((c) => c.id), ["a-example", "b-example"]);
+  const out = JSON.parse(r.stdout);
+  assert.deepEqual(out.children.slice(-2).map((c) => c.id), ["a-example", "b-example-edge"]);
+  assert.deepEqual(out.children.at(-2), block("a-example"));
+  assert.equal(JSON.stringify(out).split('"id":"window-buttons"').length, 2, "one window-buttons node");
 });
 
 test("a plain file in mods/ is skipped", opts, () => {

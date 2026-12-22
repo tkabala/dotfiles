@@ -203,6 +203,13 @@ shipped mods and layouts, state, the `jsconfig.json`/`*.d.ts` it puts in every m
   headers to sort machines (saved as `machines.order`), a bigger new-space button, and no
   folding of machines. Herdr updates don't reach this copy: diff it against
   `mods/sheet-side/` after a Herdr release. Order logic is in `order.js`, tested like cliamp.
+- `mods/sheet-tabs-mine/` and `mods/window-buttons/`: my copy of Herdr's tab bar mod, without
+  the minimize/maximize/close buttons it draws at its own right end (on Linux without a
+  system title bar, e.g. GNOME), which put them mid-window once blocks sit to its right.
+  `window-buttons` draws them in a block at the window's right edge instead: the end of the
+  tab bar's row, or on top of a local mod's `right` block (below). The block is hidden in
+  `mine.json`; `sheet-tabs-mine` shows it only where Herdr wants the buttons drawn. Diff the
+  copy against `mods/sheet-tabs/` after a Herdr release.
 - `keys.json`: edit it in `.chezmoitemplates/herdr-app/keys.json`. Herdr stops updating a
   keys file you've edited, so new default shortcuts from Herdr releases have to be added
   there by hand. Not deployed on macOS, where Herdr's own Cmd-based defaults stay.
@@ -218,7 +225,8 @@ A mod that isn't in these dotfiles (a folder or symlink put into
   A key the tracked file already binds keeps the tracked binding.
 - `layout.json`: `{"into": "right", "block": {"id": "example", "type": "block", "size":
   {"px": 300}, "content": {"mod": "example"}}}`. Slot `right` appends the block to the
-  layout's root row, the far right of the window; other slots are ignored.
+  layout's root row, the far right of the window; other slots are ignored. The last such block
+  gets a row as tall as the tab bar's on top, and the window buttons move there.
 
 With no such files both come out exactly as tracked. The templates are tested by
 `.github/tests/herdr-local-mods.test.mjs`. Herdr can also save a structure change into

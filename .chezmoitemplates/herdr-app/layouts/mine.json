@@ -313,7 +313,7 @@
               "id": "tabs",
               "type": "block",
               "content": {
-                "mod": "sheet-tabs"
+                "mod": "sheet-tabs-mine"
               },
               "window_drag": true
             },
@@ -337,6 +337,18 @@
               "window_drag": true,
               "content": {
                 "mod": "cliamp"
+              }
+            },
+            {
+              "id": "window-buttons",
+              "type": "block",
+              "size": {
+                "px": 112
+              },
+              "hidden": true,
+              "window_drag": true,
+              "content": {
+                "mod": "window-buttons"
               }
             }
           ]

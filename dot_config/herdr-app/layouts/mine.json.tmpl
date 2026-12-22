@@ -2,7 +2,11 @@
        mod folders in mods/ whose layout.json is {"into": "<slot>", "block": {...}}, such as
        a mod linked from elsewhere. Slots: "right", appended to the root row (the far right
        of the window), in mod name order; other slots are ignored. No blocks: the tracked
-       file as is. */ -}}
+       file as is.
+       The window buttons belong at the window's right edge: with blocks on the right, the
+       "window-buttons" block leaves the tab bar's row for a row of the same height on top of
+       the last of them. That row takes the id "window-buttons", which sheet-tabs-mine shows
+       or hides. */ -}}
 {{- $base := include ".chezmoitemplates/herdr-app/layouts/mine.json" -}}
 {{- $right := list -}}
 {{- range glob (joinPath .chezmoi.destDir ".config/herdr-app/mods/*") -}}
@@ -17,6 +21,36 @@
 {{-   $base -}}
 {{- else -}}
 {{-   $layout := fromJson $base -}}
+{{-   $buttons := dict -}}
+{{-   $rowHeight := 46 -}}
+{{-   range $work := $layout.children -}}
+{{-     if eq (toString $work.id) "work" -}}
+{{-       range $row := $work.children -}}
+{{-         if eq (toString $row.id) "tabs-row" -}}
+{{-           $kept := list -}}
+{{-           range $child := $row.children -}}
+{{-             if eq (toString $child.id) "window-buttons" -}}{{- $buttons = $child -}}
+{{-             else -}}{{- $kept = append $kept $child -}}{{- end -}}
+{{-           end -}}
+{{-           $_ := set $row "children" $kept -}}
+{{-           $rowHeight = $row.size.px -}}
+{{-         end -}}
+{{-       end -}}
+{{-     end -}}
+{{-   end -}}
+{{-   if $buttons -}}
+{{-     $edge := last $right -}}
+{{-     $inner := deepCopy $edge -}}
+{{-     $_ := set $inner "size" (dict "weight" 1) -}}
+{{-     $block := deepCopy $buttons -}}
+{{-     $_ := unset $block "hidden" -}}
+{{-     $_ := set $block "id" "window-buttons-block" -}}
+{{-     $_ := set $block "size" (dict "weight" 1) -}}
+{{-     $top := dict "id" "window-buttons" "type" "row" "size" (dict "px" $rowHeight) "hidden" true "window_drag" true "resizable" false "children" (list $block) -}}
+{{-     $column := dict "id" (printf "%s-edge" $edge.id) "type" "column" "resizable" false "children" (list $top $inner) -}}
+{{-     if hasKey $edge "size" -}}{{- $_ := set $column "size" $edge.size -}}{{- end -}}
+{{-     $right = append (initial $right) $column -}}
+{{-   end -}}
 {{-   $_ := set $layout "children" (concat $layout.children $right) -}}
 {{-   toPrettyJson $layout }}
 {{ end -}}
