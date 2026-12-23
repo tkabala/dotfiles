@@ -297,6 +297,7 @@ already there that aren't in the repo are left alone).
   that nothing the session started is still running or left behind, and what's still open;
   proposes a "start here next time" memory note and lessons for the project's `CLAUDE.md`
   or docs. It reports first and only commits, pushes, cleans up or writes after you approve.
+  In a project with its own end-of-session skill, it runs that one instead.
 
 ## Testing
 

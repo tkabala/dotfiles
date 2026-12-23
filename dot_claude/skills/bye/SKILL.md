@@ -6,6 +6,10 @@ disable-model-invocation: true
 
 # bye: wrap up the session
 
+**First check for a project skill.** If the current project has its own end-of-session
+skill (look in the available skills list, for example `wrap-up`), invoke that instead and
+stop here. Its rules on where notes go and what may be committed replace the ones below.
+
 The user is about to close this session. Your job is to make sure nothing is lost when the
 conversation ends: no uncommitted work, nothing left running, no open point forgotten, and
 no hard-won knowledge that only lives in this conversation.
