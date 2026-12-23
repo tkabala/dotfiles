@@ -10,16 +10,7 @@ set -euo pipefail
 SUDO=""
 [ "$(id -u)" -ne 0 ] && SUDO="sudo"
 
-{{ if eq .chezmoi.os "darwin" -}}
-# macOS has no package manager of its own: Homebrew is it.
-if ! command -v brew >/dev/null 2>&1; then
-  NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-  for brew in /opt/homebrew/bin/brew /usr/local/bin/brew; do
-    [ -x "$brew" ] && eval "$("$brew" shellenv)" && break
-  done
-fi
-brew install {{ concat $packages .packages.brew | join " " }}
-{{ else if eq .chezmoi.os "linux" -}}
+{{ if eq .chezmoi.os "linux" -}}
 {{-  $apt := eq (includeTemplate "is-apt" .) "true" }}
 {{   if $apt -}}
 $SUDO apt-get update
@@ -41,11 +32,7 @@ echo "Unsupported distro '{{ .chezmoi.osRelease.id }}'; install manually: {{ $pa
 
 # Make zsh the default login shell. Check the account's shell, not $SHELL:
 # that's whatever shell ran chezmoi (bash under Claude Code, for one).
-{{ if eq .chezmoi.os "darwin" -}}
-LOGIN_SHELL="$(dscl . -read "/Users/$(id -un)" UserShell | awk '{print $2}')"
-{{ else -}}
 LOGIN_SHELL="$(getent passwd "$(id -un)" | cut -d: -f7)"
-{{ end -}}
 ZSH_PATH="$(command -v zsh || true)"
 if [ -n "$ZSH_PATH" ] && [ "$(basename "${LOGIN_SHELL:-}")" != "zsh" ]; then
   grep -qx "$ZSH_PATH" /etc/shells || echo "$ZSH_PATH" | $SUDO tee -a /etc/shells >/dev/null

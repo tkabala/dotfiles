@@ -2,6 +2,9 @@
 
 Personal dotfiles managed with [chezmoi](https://www.chezmoi.io/).
 
+Linux only: Debian, Ubuntu and their derivatives (apt) and Arch and its derivatives (pacman).
+Other distros get the dotfiles but not the packages.
+
 ## Restore on a new machine
 
 ### 1. Install chezmoi and apply in one step
@@ -17,12 +20,10 @@ On first apply it also:
 
 - installs `zsh`, `git`, `curl`, `jq`, `git-delta`, `eza`, `fzf`, `zoxide`, `ripgrep`, `fd`, `bat`,
   a C compiler, `neovim` and `starship` (both except apt) and the distro's command-not-found
-  handler (`pkgfile` or `command-not-found`) (apt / pacman / brew),
+  handler (`pkgfile` or `command-not-found`) (apt / pacman),
   and sets zsh as the login shell — `run_onchange_before_10-install-packages.sh.tmpl`
   (may prompt for your sudo password). The package list lives in
   `.chezmoidata/packages.toml`; edit it and `chezmoi apply` to install new packages.
-- on macOS, installs [Homebrew](https://brew.sh) first if it's missing: it's the package
-  manager used there. Linux doesn't use Homebrew.
 - clones [oh-my-zsh](https://ohmyz.sh/) into `~/.oh-my-zsh` — `.chezmoiexternal.toml`
   (don't run the oh-my-zsh installer; it would overwrite `~/.zshrc`), plus the
   `zsh-autosuggestions` and `zsh-syntax-highlighting` plugins into its `custom/plugins`
@@ -93,7 +94,6 @@ Install chezmoi (pick one):
 
 ```sh
 sh -c "$(curl -fsLS get.chezmoi.io)" -- -b ~/.local/bin   # generic
-brew install chezmoi                                       # macOS / Homebrew
 sudo pacman -S chezmoi                                     # Arch
 ```
 
@@ -212,7 +212,7 @@ shipped mods and layouts, state, the `jsconfig.json`/`*.d.ts` it puts in every m
   copy against `mods/sheet-tabs/` after a Herdr release.
 - `keys.json`: edit it in `.chezmoitemplates/herdr-app/keys.json`. Herdr stops updating a
   keys file you've edited, so new default shortcuts from Herdr releases have to be added
-  there by hand. Not deployed on macOS, where Herdr's own Cmd-based defaults stay.
+  there by hand.
 - `settings.json`: zoom, fonts, sounds, terminal scroll speed.
 
 #### Local mods
@@ -302,7 +302,7 @@ already there that aren't in the repo are left alone).
 ## Testing
 
 `.github/workflows/test.yml` applies the dotfiles to fresh Debian 13, Ubuntu 26.04
-(as a work machine) and Arch containers, and to a macOS runner, on every push
+(as a work machine) and Arch containers on every push
 and weekly, then checks that zsh starts cleanly with all the tools —
 `.github/scripts/test-apply.sh`. To run one locally:
 

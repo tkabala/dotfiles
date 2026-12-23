@@ -15,7 +15,7 @@ uv = "latest"
 {{- if eq (includeTemplate "is-apt" .) "true" }}
 
 # Debian/Ubuntu: their neovim is too old for LazyVim and they don't package
-# starship. Elsewhere both come from pacman / brew (.chezmoidata/packages.toml).
+# starship. Elsewhere both come from pacman (.chezmoidata/packages.toml).
 neovim = "latest"
 starship = "latest"
 {{- end }}

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Apply these dotfiles to a fresh machine and check the result. CI runs it in clean
-# Linux containers (as root) and on a macOS runner (as the runner user):
+# Linux containers (as root):
 #   .github/scripts/test-apply.sh [work]     # "work" answers yes to "Is this a work machine"
 #   .github/scripts/test-apply.sh minimal    # a server/container: only authorized_keys, as root
 # Locally: docker run --rm -v "$PWD:/src:ro" debian:13 /src/.github/scripts/test-apply.sh false
@@ -80,8 +80,7 @@ step "nothing left to apply"
 cz verify
 
 step "login shell is zsh"
-shell=$(if [ "$(uname)" = Darwin ]; then dscl . -read "/Users/$(id -un)" UserShell | awk '{print $2}'
-        else getent passwd "$(id -un)" | cut -d: -f7; fi)
+shell=$(getent passwd "$(id -un)" | cut -d: -f7)
 echo "$shell"
 [ "$(basename "$shell")" = zsh ]
 

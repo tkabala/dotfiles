@@ -1,14 +1,3 @@
-# Homebrew on macOS: its PATH, MANPATH and completions. Before the PATH line so
-# ~/.local/bin still comes first, and before oh-my-zsh so compinit picks up the completions.
-for brew in /opt/homebrew/bin/brew /usr/local/bin/brew; do
-  if [[ -x $brew ]]; then
-    eval "$($brew shellenv)"
-    fpath=($HOMEBREW_PREFIX/share/zsh/site-functions $fpath)
-    break
-  fi
-done
-unset brew
-
 # Keep each directory only once: nested shells (every hc terminal) would add these again.
 typeset -U path PATH
 export PATH=$HOME/bin:$HOME/.local/bin:/usr/local/bin:$PATH

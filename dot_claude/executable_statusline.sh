@@ -7,7 +7,7 @@
 #      · weekly usage + reset
 # The context bar and usage pills turn amber at 50% and orange at 80%.
 # Needs jq, git and a Nerd Font. The PR / MR comes from Claude Code's own lookup, which needs gh or glab
-# logged in. Keep it bash 3.2-safe for macOS.
+# logged in.
 
 # Row widths are counted in characters, which needs a UTF-8 locale; sessions started over ssh or
 # from a daemon can lack one, and then every icon counts as 3-4 columns and the right side drifts.

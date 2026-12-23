@@ -34,9 +34,8 @@
 # mise: installed here only when no mise is on the machine yet (see .chezmoiignore),
 # e.g. Debian/Ubuntu, which don't package it. After that `mise self-update` owns
 # the binary; a distro-packaged mise (Arch) is left alone.
-{{- $os := .chezmoi.os | replace "darwin" "macos" }}
 {{- $miseArch := .chezmoi.arch | replace "amd64" "x64" }}
 [".local/bin/mise"]
     type = "file"
-    url = "https://mise.jdx.dev/mise-latest-{{ $os }}-{{ $miseArch }}"
+    url = "https://mise.jdx.dev/mise-latest-linux-{{ $miseArch }}"
     executable = true

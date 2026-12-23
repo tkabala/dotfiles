@@ -37,8 +37,6 @@ fi
 alias z=cd
 
 # o: open a file, folder or URL in its default app (the current folder if none given)
-if [[ $OSTYPE == darwin* ]]; then
-  o() { open "${@:-.}"; }
-elif (( $+commands[xdg-open] )); then
+if (( $+commands[xdg-open] )); then
   o() { xdg-open "${1:-.}" &>/dev/null &! }
 fi

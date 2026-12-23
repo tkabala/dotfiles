@@ -1,5 +1,5 @@
 # Apply the dotfiles to fresh machines and check the result:
-# .github/scripts/test-apply.sh, in clean Linux containers and on macOS.
+# .github/scripts/test-apply.sh, in clean Linux containers.
 name: test
 
 on:
@@ -47,12 +47,3 @@ jobs:
         run: >
           docker run --rm -v "$PWD:/src:ro" -e GITHUB_TOKEN
           ${{ matrix.image }} /src/.github/scripts/test-apply.sh ${{ matrix.work }}
-
-  macos:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v7
-      - name: Apply and check
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: .github/scripts/test-apply.sh false
