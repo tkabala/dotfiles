@@ -3,12 +3,13 @@
 // runs in its own hc terminal, so closing the dialog leaves the music playing.
 import { View, div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { checking, closeOverlay, exec, focused, nextCommand, notify, openOverlay, setShared, shared, theme, window } from "herdr";
-import { nowPlaying, sameView } from "./format.js";
+import { checking, closeOverlay, exec, focused, nextCommand, notify, openOverlay, setShared, shared, terminals, theme, window } from "herdr";
+import { findCliampTerminal, nowPlaying, sameView } from "./format.js";
 import { readState, waitForChange, control, ensureTerminal } from "./cliamp.js";
 
 // Resolves true after s seconds, false if it couldn't wait (then a loop must stop, not spin).
 const sleep = (s) => exec("sleep", [String(s)]).then(() => true, () => false);
+const IDLE_PROBE_MS = 30 * 1000;
 
 export default class Cliamp extends View {
   init(_props, cx) {
@@ -30,9 +31,17 @@ export default class Cliamp extends View {
       }
     });
     cx.spawn(async (cx) => {
+      // Each probe runs a shell and mise's shim: while cliamp is off, probe every 30 s,
+      // or at once when a cliamp terminal shows up in Herdr (the player dialog started one).
+      let probeAt = 0;
       while (this.current()) {
-        await this.refresh(cx);
-        const ok = window()?.visible === false ? await sleep(5) : (await waitForChange()) || (await sleep(3));
+        if (this.running || Date.now() >= probeAt || findCliampTerminal(terminals())) {
+          await this.refresh(cx);
+          probeAt = Date.now() + IDLE_PROBE_MS;
+        }
+        const ok = window()?.visible === false ? await sleep(5)
+          : this.running ? (await waitForChange()) || (await sleep(3))
+          : await sleep(3);
         if (!ok && !(await sleep(3))) break;
       }
     });
@@ -43,7 +52,9 @@ export default class Cliamp extends View {
   }
 
   async refresh(cx) {
-    const v = nowPlaying(await readState());
+    const state = await readState();
+    this.running = state !== null;
+    const v = nowPlaying(state);
     if (!sameView(v, this.view) && this.current()) {
       this.view = v;
       cx.notify();
