@@ -119,6 +119,17 @@ test("layout: right block appended to root, with the window buttons on top", opt
   assert.deepEqual(out.options, tracked.options);
 });
 
+test("layout: a right block's width limits move to the column", opts, () => {
+  const limited = { ...block("example"), min: 240, max: 560 };
+  const r = render(LAYOUT, { example: { "mod.json": "{}", "layout.json": JSON.stringify({ into: "right", block: limited }) } });
+  assert.equal(r.code, 0, r.stderr);
+  const edge = JSON.parse(r.stdout).children.at(-1);
+  assert.equal(edge.min, 240);
+  assert.equal(edge.max, 560);
+  // Inside the column they would limit the height.
+  assert.deepEqual(edge.children[1], { ...block("example"), size: { weight: 1 } });
+});
+
 test("layout: unknown slot ignored", opts, () => {
   const r = render(LAYOUT, { example: layoutMod("example", "nowhere") });
   assert.equal(r.code, 0, r.stderr);
