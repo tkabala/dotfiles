@@ -340,6 +340,17 @@
               }
             },
             {
+              "id": "dictate",
+              "type": "block",
+              "size": {
+                "px": 96
+              },
+              "window_drag": true,
+              "content": {
+                "mod": "dictate"
+              }
+            },
+            {
               "id": "window-buttons",
               "type": "block",
               "size": {

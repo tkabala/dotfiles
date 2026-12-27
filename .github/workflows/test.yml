@@ -22,6 +22,7 @@ jobs:
       # chezmoi renders the Herdr app templates in herdr-local-mods.test.mjs
       - run: sh -c "$(curl -fsLS get.chezmoi.io)" -- -b "$HOME/.local/bin" && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - run: node --test '.github/tests/*.test.mjs'
+      - run: python3 .github/tests/herdr-dictate.test.py
 
   linux:
     runs-on: ubuntu-latest
