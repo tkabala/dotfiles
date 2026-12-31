@@ -95,6 +95,7 @@ HC_NO_AUTOSTART=1 zsh -i -c "
     [[ \$t == bat ]] && (( ! \$+commands[bat] )) && t=batcat
     whence -p \$t >/dev/null || { echo \"missing: \$t\" >&2; exit 1; }
   done
+  (( \$+functions[_zsh_autosuggest_start] && \$+functions[_zsh_highlight] )) || { echo \"missing: zsh plugins\" >&2; exit 1; }
   gh --version | head -1
   nvim --version | head -1
 " 2>"$stderr" || status=$?

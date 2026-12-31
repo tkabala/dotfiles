@@ -12,23 +12,24 @@
     [".oh-my-zsh".pull]
         args = ["--ff-only"]
 
-# Plugins outside oh-my-zsh, loaded through its plugins=() in dot_zshrc
-[".oh-my-zsh/custom/plugins/zsh-autosuggestions"]
+# Plugins outside oh-my-zsh, loaded through its plugins=() in dot_zshrc. Not in
+# ~/.oh-my-zsh/custom: chezmoi (since 2.75.1) refuses an external inside another one.
+[".local/share/oh-my-zsh-custom/plugins/zsh-autosuggestions"]
     type = "git-repo"
     url = "https://github.com/zsh-users/zsh-autosuggestions.git"
     refreshPeriod = "168h"
-    [".oh-my-zsh/custom/plugins/zsh-autosuggestions".clone]
+    [".local/share/oh-my-zsh-custom/plugins/zsh-autosuggestions".clone]
         args = ["--depth", "1"]
-    [".oh-my-zsh/custom/plugins/zsh-autosuggestions".pull]
+    [".local/share/oh-my-zsh-custom/plugins/zsh-autosuggestions".pull]
         args = ["--ff-only"]
 
-[".oh-my-zsh/custom/plugins/zsh-syntax-highlighting"]
+[".local/share/oh-my-zsh-custom/plugins/zsh-syntax-highlighting"]
     type = "git-repo"
     url = "https://github.com/zsh-users/zsh-syntax-highlighting.git"
     refreshPeriod = "168h"
-    [".oh-my-zsh/custom/plugins/zsh-syntax-highlighting".clone]
+    [".local/share/oh-my-zsh-custom/plugins/zsh-syntax-highlighting".clone]
         args = ["--depth", "1"]
-    [".oh-my-zsh/custom/plugins/zsh-syntax-highlighting".pull]
+    [".local/share/oh-my-zsh-custom/plugins/zsh-syntax-highlighting".pull]
         args = ["--ff-only"]
 
 # mise: installed here only when no mise is on the machine yet (see .chezmoiignore),

@@ -26,7 +26,8 @@ On first apply it also:
   `.chezmoidata/packages.toml`; edit it and `chezmoi apply` to install new packages.
 - clones [oh-my-zsh](https://ohmyz.sh/) into `~/.oh-my-zsh` — `.chezmoiexternal.toml`
   (don't run the oh-my-zsh installer; it would overwrite `~/.zshrc`), plus the
-  `zsh-autosuggestions` and `zsh-syntax-highlighting` plugins into its `custom/plugins`
+  `zsh-autosuggestions` and `zsh-syntax-highlighting` plugins into
+  `~/.local/share/oh-my-zsh-custom/plugins` (`ZSH_CUSTOM`)
 - installs [herdr-core](https://herdr.dev/core) (`hc`) into `~/.local/bin` if missing,
   with its official installer — `run_onchange_before_15-install-herdr-core.sh.tmpl`
   (its release URLs carry the version, so a chezmoi external can't track the latest)
