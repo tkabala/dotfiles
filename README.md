@@ -207,9 +207,11 @@ shipped mods and layouts, state, the `jsconfig.json`/`*.d.ts` it puts in every m
   `ctrl-space` or a click on the mic starts and stops (stops by itself after 5 minutes);
   speak after the beep, when `◌` turns into `●` (a Bluetooth headset needs a second). A lower
   beep means it stopped, two rising ones that the text is in, two falling ones a problem.
+  Media players that are playing (MPRIS) are paused while it records, then resumed; with a Bluetooth
+  headset that takes a few seconds, until it's back from its microphone to music.
   `ctrl-shift-space` switches the language, also while recording, a right-click cancels;
   "Dictation: retry last" in the palette sends a failed recording again.
-  Needs `python3` and PipeWire's `pw-record` and `pw-play` (not installed by these dotfiles), and a Groq API
+  Needs `python3`, `busctl` and PipeWire's `pw-record`, `pw-play` and `pw-dump` (not installed by these dotfiles), and a Groq API
   key in `~/.config/herdr-dictate/groq-key` (not tracked, mode 600). To save it without putting it in the
   shell history, run this, paste the key and press Enter:
   `mkdir -p ~/.config/herdr-dictate; (umask 077; read -rs KEY; printf '%s' "$KEY" > ~/.config/herdr-dictate/groq-key)`.

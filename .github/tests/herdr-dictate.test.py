@@ -136,6 +136,76 @@ class Recording(TempDir):
         self.assertIsNone(self.sleeper.poll())
 
 
+class Playback(TempDir):
+    """Media players faked as a dict of name and status."""
+
+    def setUp(self):
+        super().setUp()
+        self.status = {"music": "Playing", "video": "Paused"}
+        self.headset = ["none"]
+        for name, value in (
+                ("players", lambda status: [p for p, s in self.status.items() if s == status]),
+                ("control", lambda p, method: self.status.update({p: {"Pause": "Paused", "Play": "Playing"}[method]})),
+                ("headset_state", lambda: self.headset.pop(0) if len(self.headset) > 1 else self.headset[0]),
+                ("recorder_command", lambda path: ["sh", "-c", "sleep 30; :", str(path)]),
+                ("resume_later", mock.Mock()), ("SETTLED_SECONDS", 0.3)):
+            patch = mock.patch.object(dictate, name, value)
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.addCleanup(dictate._end_recorder, self.dir)
+
+    def test_only_what_played_is_resumed(self):
+        dictate.start(self.dir)
+        self.assertEqual(self.status, {"music": "Paused", "video": "Paused"})
+        cancel(self.dir)
+        dictate.resume_later.assert_called_once_with(self.dir)
+        dictate.resume(self.dir)
+        self.assertEqual(self.status, {"music": "Playing", "video": "Paused"})
+        self.assertFalse((self.dir / "paused").exists())
+
+    def test_stop_resumes(self):
+        dictate.start(self.dir)
+        stop(self.dir)
+        dictate.resume_later.assert_called_once_with(self.dir)
+
+    def test_a_new_recording_keeps_the_music_paused(self):
+        dictate.start(self.dir)
+        cancel(self.dir)
+        dictate.start(self.dir)  # before the first one's resume
+        self.assertEqual(dictate.resume(self.dir), {"status": "recording"})
+        self.assertEqual(self.status["music"], "Paused")
+        cancel(self.dir)
+        dictate.resume(self.dir)
+        self.assertEqual(self.status["music"], "Playing")
+
+    def test_a_stopped_or_closed_player_is_left_alone(self):
+        for change in (lambda: self.status.update(music="Stopped"), lambda: self.status.pop("music")):
+            self.status["music"] = "Playing"
+            dictate.start(self.dir)
+            change()
+            cancel(self.dir)
+            dictate.resume(self.dir)
+            self.assertNotEqual(self.status.get("music"), "Playing")
+
+    def test_resume_waits_for_the_headset(self):
+        dictate.start(self.dir)
+        cancel(self.dir)
+        self.headset = ["music", "switching", "switching", "music"]
+        began = time.monotonic()
+        dictate.resume(self.dir)
+        self.assertEqual(self.headset, ["music"])
+        self.assertGreater(time.monotonic() - began, 0.6 + 0.3 - 0.05)
+        self.assertEqual(self.status["music"], "Playing")
+
+    def test_a_headset_that_never_switches_back(self):
+        dictate.start(self.dir)
+        cancel(self.dir)
+        self.headset = ["switching"]
+        with mock.patch.object(dictate, "RESUME_SECONDS", 0.3):
+            dictate.resume(self.dir)
+        self.assertEqual(self.status["music"], "Playing")
+
+
 Post = namedtuple("Post", "url body key")
 
 

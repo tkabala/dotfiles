@@ -5,6 +5,7 @@ Every command prints one line of JSON; the Herdr mod (main.js) reads it.
 """
 import argparse
 import array
+import fcntl
 import http.client
 import json
 import math
@@ -22,6 +23,8 @@ from pathlib import Path
 
 MAX_SECONDS = 300
 READY_SECONDS = 10  # how long to wait for the microphone to come on
+RESUME_SECONDS = 10  # how long to wait for a Bluetooth headset to go back to music
+SETTLED_SECONDS = 1  # a headset can still be about to switch when a short recording ends
 RATE = 16000
 # This loud is speech. The Chromebook's microphone: background -47, normal speech -17.
 SILENCE_DBFS = -38.0
@@ -91,11 +94,110 @@ def _end_recorder(dir: Path) -> None:
     pid_file.unlink(missing_ok=True)
 
 
+def busctl(*args: str) -> dict:
+    """What a call on the session bus returned, or {} if it failed."""
+    try:
+        r = subprocess.run(["busctl", "--user", "--json=short", "--timeout=1", *args],
+            stdin=subprocess.DEVNULL, capture_output=True, timeout=2)
+        reply = json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else {}
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return {}
+    return reply if isinstance(reply, dict) else {}
+
+
+def players(status: str) -> list[str]:
+    """The media players (MPRIS) that are "Playing" or "Paused"."""
+    names = busctl("call", "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "ListNames")
+    return [name for name in (names.get("data") or [[]])[0]
+            if name.startswith("org.mpris.MediaPlayer2.") and not name.endswith(".playerctld")  # repeats another player
+            and busctl("get-property", name, "/org/mpris/MediaPlayer2", "org.mpris.MediaPlayer2.Player",
+                       "PlaybackStatus").get("data") == status]
+
+
+def control(player: str, method: str) -> None:
+    busctl("call", player, "/org/mpris/MediaPlayer2", "org.mpris.MediaPlayer2.Player", method)
+
+
+def playback_lock(dir: Path):
+    """Held while open, so resume() can't start the music in a new recording."""
+    lock = open(dir / "playback.lock", "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    return lock
+
+
+def read_paused(dir: Path) -> list[str]:
+    try:
+        return (dir / "paused").read_text().split()
+    except OSError:
+        return []
+
+
+def pause_players(dir: Path) -> None:
+    # WirePlumber pauses them too when a Bluetooth headset switches to its microphone, but
+    # never resumes them. Those an earlier recording paused may still wait for resume().
+    playing = players("Playing")
+    if playing:
+        (dir / "paused").write_text("\n".join(dict.fromkeys(read_paused(dir) + playing)))
+    for player in playing:
+        control(player, "Pause")
+
+
+def resume_later(dir: Path) -> None:
+    """Resumes in a process of its own: the headset takes seconds, the text shouldn't wait."""
+    if (dir / "paused").exists():
+        subprocess.Popen([sys.executable, os.path.abspath(__file__), "resume"], start_new_session=True,
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def headset_state() -> str:
+    """"music", "switching" (or on its microphone), or "none" without a Bluetooth headset."""
+    try:
+        objects = json.loads(subprocess.run(["pw-dump"], stdin=subprocess.DEVNULL, capture_output=True, timeout=2).stdout)
+        props = [(o.get("info") or {}).get("props") or {} for o in objects]
+    except (OSError, ValueError, AttributeError, TypeError, subprocess.TimeoutExpired):
+        return "none"
+    if any(str(p.get("api.bluez5.profile", "")).startswith("a2dp") for p in props):
+        return "music"
+    headset = any(p.get("media.class") == "Audio/Device" and "api.bluez5.address" in p for p in props)
+    return "switching" if headset else "none"
+
+
+def resume(dir: Path) -> dict:
+    """Plays what pause_players() paused, unless a new recording has begun."""
+    deadline = time.monotonic() + RESUME_SECONDS
+    settled = None
+    while time.monotonic() < deadline:
+        if (dir / "recorder.pid").exists():
+            break
+        state = headset_state()
+        if state == "none":
+            break
+        if state == "switching":
+            settled = None
+        elif settled is None:
+            settled = time.monotonic()
+        elif time.monotonic() - settled >= SETTLED_SECONDS:
+            break
+        time.sleep(0.2)
+    with playback_lock(dir):
+        if (dir / "recorder.pid").exists():
+            return {"status": "recording"}  # its end resumes them
+        ours = read_paused(dir)
+        (dir / "paused").unlink(missing_ok=True)
+        # One that was closed, stopped or started meanwhile is left alone.
+        for player in players("Paused") if ours else []:
+            if player in ours:
+                control(player, "Play")
+    return {"status": "resumed"}
+
+
 def start(dir: Path) -> dict:
-    cancel(dir)
-    recorder = subprocess.Popen(recorder_command(dir / "current.wav"), start_new_session=True,
-        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    (dir / "recorder.pid").write_text(str(recorder.pid))
+    discard(dir)
+    with playback_lock(dir):
+        pause_players(dir)
+        recorder = subprocess.Popen(recorder_command(dir / "current.wav"), start_new_session=True,
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        (dir / "recorder.pid").write_text(str(recorder.pid))
     return {"status": "recording"}
 
 
@@ -147,13 +249,19 @@ def ready(dir: Path) -> dict:
 
 def stop(dir: Path) -> Path | None:
     _end_recorder(dir)
+    resume_later(dir)
     wav = dir / "current.wav"
     return wav if wav.exists() else None
 
 
-def cancel(dir: Path) -> dict:
+def discard(dir: Path) -> None:
     _end_recorder(dir)
     (dir / "current.wav").unlink(missing_ok=True)
+
+
+def cancel(dir: Path) -> dict:
+    discard(dir)
+    resume_later(dir)
     return {"status": "cancelled"}
 
 
@@ -324,6 +432,7 @@ def main() -> None:
     commands.add_parser("start")
     commands.add_parser("ready")
     commands.add_parser("cancel")
+    commands.add_parser("resume")
     commands.add_parser("sound").add_argument("name", choices=SOUNDS)
     for name in ("stop", "retry"):
         commands.add_parser(name).add_argument("--lang", choices=LANGUAGES, required=True)
@@ -336,6 +445,8 @@ def main() -> None:
     elif args.command == "sound":
         play(dir, args.name)
         result = {"status": "played"}
+    elif args.command == "resume":
+        result = resume(dir)
     elif args.command == "cancel":
         result = cancel(dir)
     else:
