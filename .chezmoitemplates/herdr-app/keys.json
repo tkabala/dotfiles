@@ -65,7 +65,8 @@
     "ctrl-alt-.": "cliamp.next",
     "ctrl-alt-,": "cliamp.prev",
     "ctrl-space": "dictate.toggle",
-    "ctrl-shift-space": "dictate.lang"
+    "ctrl-shift-space": "dictate.lang",
+    "ctrl-alt-w": "dictate.words"
   },
   "terminal": {
     "ctrl-backspace": "send:\u0017",

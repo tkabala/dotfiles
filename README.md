@@ -203,14 +203,18 @@ shipped mods and layouts, state, the `jsconfig.json`/`*.d.ts` it puts in every m
   if you've moved to another); it never presses Enter. **Recordings and their text are sent to
   Groq.** A recording is deleted from this computer after transcription; one that failed stays in
   `$XDG_RUNTIME_DIR/herdr-dictate` until you retry it, dictate something else or log out.
-  `ctrl-space` or a click on the mic starts and stops (stops by itself after 5 minutes),
+  `ctrl-space` or a click on the mic starts and stops (stops by itself after 5 minutes);
+  speak after the beep, when `◌` turns into `●` (a Bluetooth headset needs a second). A lower
+  beep means it stopped, two rising ones that the text is in, two falling ones a problem.
   `ctrl-shift-space` switches the language, also while recording, a right-click cancels;
   "Dictation: retry last" in the palette sends a failed recording again.
-  Needs `python3` and PipeWire's `pw-record` (not installed by these dotfiles), and a Groq API
+  Needs `python3` and PipeWire's `pw-record` and `pw-play` (not installed by these dotfiles), and a Groq API
   key in `~/.config/herdr-dictate/groq-key` (not tracked, mode 600). To save it without putting it in the
   shell history, run this, paste the key and press Enter:
   `mkdir -p ~/.config/herdr-dictate; (umask 077; read -rs KEY; printf '%s' "$KEY" > ~/.config/herdr-dictate/groq-key)`.
-  Names it gets wrong can go in `words.txt` beside it, one per line. Tested like cliamp, plus
+  Names it gets wrong go in `words.txt` beside it (not tracked), one per line: `ctrl-alt-w` opens
+  the list in a window (`mods/dictate-words/`) with the terminal's selected word filled in, or else a
+  short clipboard text (Claude Code's own selection only reaches the clipboard). Tested like cliamp, plus
   `python3 .github/tests/herdr-dictate.test.py`; check with
   `herdr-app check ~/.config/herdr-app/mods/dictate`.
 - `mods/sheet-side-mine/`: my copy of Herdr's sidebar mod, used only for the Spaces list in

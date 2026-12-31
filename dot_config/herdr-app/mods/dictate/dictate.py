@@ -21,14 +21,21 @@ import wave
 from pathlib import Path
 
 MAX_SECONDS = 300
+READY_SECONDS = 10  # how long to wait for the microphone to come on
 RATE = 16000
-# Quieter than this means nobody spoke. This microphone: background -47, normal speech -17.
+# This loud is speech. The Chromebook's microphone: background -47, normal speech -17.
 SILENCE_DBFS = -38.0
+# Quieter sound is speech too if it stands out from the recording's own background.
+# A Bluetooth headset: background -80, quiet speech about -55.
+QUIET_DBFS = -60.0
+STANDS_OUT_DB = 15.0
 
 API = "https://api.groq.com/openai/v1"
 SPEECH_MODEL = "whisper-large-v3"
 GRAMMAR_MODEL = "openai/gpt-oss-20b"
 LANGUAGES = {"pl": "Polish", "en": "English"}
+# Tones in Hz. "ready" is one short tone: the microphone may hear it, and 300 ms count as speech.
+SOUNDS = {"ready": [880], "stop": [587], "done": [880, 1175], "problem": [440, 330]}
 CONFIG = Path.home() / ".config" / "herdr-dictate"  # groq-key, words.txt
 
 GRAMMAR_PROMPT = """\
@@ -92,6 +99,52 @@ def start(dir: Path) -> dict:
     return {"status": "recording"}
 
 
+def is_live(wav: Path) -> bool:
+    """A Bluetooth headset sends pure silence until it has switched to its microphone."""
+    try:
+        data = wav.read_bytes()[44:]  # after the WAV header
+    except OSError:
+        return False
+    samples = array.array("h", data[:len(data) // 2 * 2])
+    return any(abs(s) > 1 for s in samples)
+
+
+def play(dir: Path, sound: str) -> None:
+    samples = [0] * 800
+    for frequency in SOUNDS[sound]:
+        samples += [round(9000 * math.sin(2 * math.pi * frequency * i / RATE) * min(1, i / 160, (1920 - i) / 160))
+                    for i in range(1920)]  # 120 ms, faded in and out
+    path = dir / f"{sound}.wav"
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(RATE)
+        w.writeframes(array.array("h", samples + [0] * 1600).tobytes())
+    try:
+        subprocess.Popen(["timeout", "3", "pw-play", str(path)], start_new_session=True,
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        pass  # the label and the notifications show it too
+
+
+def ready(dir: Path) -> dict:
+    """Waits until the microphone is on, then beeps, unless the recording ends first."""
+    def recorder() -> str | None:
+        try:
+            return (dir / "recorder.pid").read_text()
+        except OSError:
+            return None
+
+    ours = recorder()
+    deadline = time.monotonic() + READY_SECONDS
+    while ours and recorder() == ours and time.monotonic() < deadline:
+        if is_live(dir / "current.wav"):
+            play(dir, "ready")
+            return {"status": "ready"}
+        time.sleep(0.05)
+    return {"status": "waiting"}
+
+
 def stop(dir: Path) -> Path | None:
     _end_recorder(dir)
     wav = dir / "current.wav"
@@ -104,14 +157,36 @@ def cancel(dir: Path) -> dict:
     return {"status": "cancelled"}
 
 
-def speech_dbfs(wav: Path) -> float:
-    """The level reached for at least 300 ms in total, so a click or a key press doesn't count."""
+def window_powers(wav: Path) -> list[float]:
+    """The power of each 100 ms, quietest first."""
     with wave.open(str(wav), "rb") as w:
         samples = array.array("h", w.readframes(w.getnframes()))
     size = RATE // 10
-    powers = sorted(sum(s * s for s in samples[i:i + size]) / size for i in range(0, len(samples), size))
-    power = powers[-3] if len(powers) >= 3 else 0
+    return sorted(sum(s * s for s in samples[i:i + size]) / size for i in range(0, len(samples), size))
+
+
+def dbfs(power: float) -> float:
     return 10 * math.log10(power / 32768 ** 2) if power else float("-inf")
+
+
+def speech_dbfs(wav: Path) -> float:
+    """The level reached for at least 300 ms in total, so a click or a key press doesn't count."""
+    powers = window_powers(wav)
+    return dbfs(powers[-3]) if len(powers) >= 3 else float("-inf")
+
+
+def background_dbfs(wav: Path) -> float:
+    """The level of the quietest fifth: pauses, or the time before and after speaking."""
+    # A Bluetooth headset sends pure silence while it switches modes; that isn't background.
+    powers = [p for p in window_powers(wav) if p > 1]
+    return dbfs(powers[len(powers) // 5]) if powers else float("-inf")
+
+
+def is_silent(wav: Path) -> bool:
+    level = speech_dbfs(wav)
+    if level >= SILENCE_DBFS:
+        return False
+    return level < QUIET_DBFS or level - background_dbfs(wav) < STANDS_OUT_DB
 
 
 def one_line(text: str) -> str:
@@ -206,11 +281,12 @@ def finish(dir: Path, lang: str, retry: bool = False) -> dict:
         wav = failed if failed.exists() else None
     else:
         wav = stop(dir)
+        play(dir, "stop")
     if not wav:
         message = "There is no recording to retry." if retry else "The microphone recorded nothing."
         return {"status": "error", "message": message, "retry": False}
     try:
-        silent = speech_dbfs(wav) < SILENCE_DBFS
+        silent = is_silent(wav)
     except (wave.Error, EOFError):  # stopped before any sound was written
         silent = True
     if silent:
@@ -246,13 +322,20 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("start")
+    commands.add_parser("ready")
     commands.add_parser("cancel")
+    commands.add_parser("sound").add_argument("name", choices=SOUNDS)
     for name in ("stop", "retry"):
         commands.add_parser(name).add_argument("--lang", choices=LANGUAGES, required=True)
     args = parser.parse_args()
     dir = state_dir()
     if args.command == "start":
         result = start(dir)
+    elif args.command == "ready":
+        result = ready(dir)
+    elif args.command == "sound":
+        play(dir, args.name)
+        result = {"status": "played"}
     elif args.command == "cancel":
         result = cancel(dir)
     else:

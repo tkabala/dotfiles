@@ -14,7 +14,7 @@ from urllib.error import HTTPError
 sys.dont_write_bytecode = True  # chezmoi would install a __pycache__ beside dictate.py
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "dot_config/herdr-app/mods/dictate"))
 import dictate
-from dictate import (DictateError, cancel, finish, fix_grammar, one_line, post,
+from dictate import (DictateError, cancel, finish, fix_grammar, is_silent, one_line, post,
     recorder_command, speech_dbfs, stop)
 
 LOUD = [16384, -16384] * 8000
@@ -56,6 +56,51 @@ class Recording(TempDir):
         # Measured 2026-12-27: background about -47 dBFS at most, normal speech about -17.
         self.assertGreater(dictate.SILENCE_DBFS, -47 + 6)
         self.assertLess(dictate.SILENCE_DBFS, -17 - 15)
+
+    def levels(self, *parts):
+        """A recording made of (dBFS, seconds) parts; None is pure silence."""
+        samples = []
+        for level, seconds in parts:
+            a = 0 if level is None else round(32768 * 10 ** (level / 20))
+            samples += [a, -a] * int(seconds * 8000)
+        return self.write_wav(samples)
+
+    def test_quiet_speech_on_a_quiet_headset(self):
+        # Measured 2026-12-31 on a Bluetooth headset, which first sends a second of pure silence.
+        self.assertFalse(is_silent(self.levels((None, 1), (-80, 1), (-55, 2), (-78, 1))))
+        self.assertFalse(is_silent(self.levels((None, 1), (-55, 1), (-78, 0.4), (-55, 0.5))))
+        self.assertTrue(is_silent(self.levels((None, 1), (-80, 4), (-76, 1))))
+
+    def test_steady_noise_is_not_speech(self):
+        self.assertTrue(is_silent(self.levels((-47, 4))))
+        self.assertTrue(is_silent(self.levels((None, 1), (-47, 4))))
+        self.assertTrue(is_silent(self.levels((-50, 2), (-44, 2))))
+        self.assertFalse(is_silent(self.levels((-47, 2), (-17, 1))))
+
+    def test_a_quiet_click_is_not_speech(self):
+        self.assertTrue(is_silent(self.levels((-80, 2), (-45, 0.1), (-80, 2))))
+
+    def test_ready_beeps_once_the_microphone_is_on(self):
+        (self.dir / "recorder.pid").write_text("1")
+        with mock.patch.object(dictate, "play") as play, mock.patch.object(dictate, "READY_SECONDS", 0.2):
+            self.write_wav([0, 1, -1] * 5000)
+            self.assertEqual(dictate.ready(self.dir), {"status": "waiting"})
+            play.assert_not_called()
+            self.write_wav([0] * 5000 + [3, -3])
+            self.assertEqual(dictate.ready(self.dir), {"status": "ready"})
+            play.assert_called_once_with(self.dir, "ready")
+
+    def test_ready_ends_with_the_recording(self):
+        with mock.patch.object(dictate, "play") as play:
+            self.write_wav(LOUD)
+            self.assertEqual(dictate.ready(self.dir), {"status": "waiting"})
+            play.assert_not_called()
+
+    def test_the_ready_sound_is_not_speech(self):
+        with mock.patch.object(dictate.subprocess, "Popen"):
+            for sound in dictate.SOUNDS:
+                dictate.play(self.dir, sound)
+        self.assertTrue(is_silent(self.dir / "ready.wav"))
 
     def test_cancel_keeps_failed_recording(self):
         self.write_wav(LOUD)
@@ -109,7 +154,7 @@ class Groq(TempDir):
         self.write_wav(LOUD)
         self.posts = []
         self.replies = [{"text": " raw text"}, chat("Fixed text.")]
-        for name, value in (("CONFIG", config), ("post", self.fake_post)):
+        for name, value in (("CONFIG", config), ("post", self.fake_post), ("play", mock.Mock())):
             patch = mock.patch.object(dictate, name, value)
             patch.start()
             self.addCleanup(patch.stop)

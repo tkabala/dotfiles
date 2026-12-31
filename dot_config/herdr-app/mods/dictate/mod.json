@@ -5,6 +5,7 @@
     { "title": "Dictation: start/stop", "command": "dictate.toggle", "words": "voice speech microphone" },
     { "title": "Dictation: switch Polish/English", "command": "dictate.lang", "words": "voice speech language" },
     { "title": "Dictation: cancel", "command": "dictate.cancel", "words": "voice speech microphone" },
-    { "title": "Dictation: retry last", "command": "dictate.retry", "words": "voice speech groq" }
+    { "title": "Dictation: retry last", "command": "dictate.retry", "words": "voice speech groq" },
+    { "title": "Dictation: words", "command": "dictate.words", "words": "voice speech vocabulary dictionary names" }
   ]
 }
