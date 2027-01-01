@@ -303,7 +303,9 @@ folder through `CLAUDE_CODE_PLUGIN_DIRS`; a new mod also needs its folder added 
 - `cache-keepalive`: keeps prompt caches from expiring while work runs. 50 minutes after a
   main-session turn it sends "what's the status of the task?" (inside the 1-hour cache TTL),
   at most 3 times in a row with no activity (your prompt, a subagent or background task
-  waking the main session, or a /loop firing). Subagents are never messaged (a warm woke
+  waking the main session, or a /loop firing). If the cache has already expired, e.g. after
+  the laptop slept, it sends nothing. Tests run with
+  `claude plugin test ~/.claude/mods/cache-keepalive`. Subagents are never messaged (a warm woke
   agents that had already reported and made them resend it); a busy subagent whose cache
   runs out mid-command gets a one-time toast (long command or hang).
   `/keepalive on|off|status`.
