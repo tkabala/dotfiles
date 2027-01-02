@@ -30,6 +30,8 @@ if (( $+commands[nvim] )); then
 fi
 (( $+commands[claude] )) && alias c=claude
 (( $+commands[lazygit] )) && alias lg=lazygit
+(( $+commands[mise] )) && alias m=mise
+(( $+commands[hermes] )) && alias h=hermes
 # ld is also the name of the linker; this alias only affects what you type,
 # builds still call the real ld
 (( $+commands[lazydocker] )) && alias ld=lazydocker
